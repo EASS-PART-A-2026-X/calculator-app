@@ -32,7 +32,6 @@ try {
             & $copilot -p $prompt --allow-all-tools *>> $logPath
             if ($LASTEXITCODE -ne 0) {
                 Add-Content $logPath "$(Get-Date -Format o) agent=$agent iteration=$iteration status=failed"
-                exit $LASTEXITCODE
             }
 
             $next = if ($agent -eq "A") { "B" } else { "A" }
