@@ -4,7 +4,7 @@ $repo = if ($env:REPO) { $env:REPO } else { "EASS-PART-A-2026-X/calculator-app" 
 $root = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $lockPath = Join-Path $root ".copilot-loop.lock"
 $logPath = Join-Path $root ".copilot-loop.log"
-$copilot = Join-Path $env:LOCALAPPDATA "Programs\Microsoft VS Code\bin\copilot-shim\copilot.exe"
+$copilot = Join-Path $env:LOCALAPPDATA "GitHubCopilotCLI\copilot.exe"
 
 if (Test-Path $lockPath) {
     throw "Another Copilot loop is already running."
