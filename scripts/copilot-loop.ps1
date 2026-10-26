@@ -4,6 +4,7 @@ $repo = if ($env:REPO) { $env:REPO } else { "EASS-PART-A-2026-X/calculator-app" 
 $root = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $lockPath = Join-Path $root ".copilot-loop.lock"
 $logPath = Join-Path $root ".copilot-loop.log"
+$errorLogPath = Join-Path $root ".copilot-loop-errors.log"
 $copilot = Join-Path $env:LOCALAPPDATA "GitHubCopilotCLI\copilot.exe"
 
 if (Test-Path $lockPath) {
@@ -29,7 +30,7 @@ try {
 
             $prompt = Get-Content (Join-Path $root "$agent.md") -Raw
             $prompt = "$prompt`niter=$iteration"
-            & $copilot -p $prompt --allow-all-tools 1>> $logPath 2>> $logPath
+            & $copilot -p $prompt --allow-all-tools 1>> $logPath 2>> $errorLogPath
             $agentExitCode = $LASTEXITCODE
             if ($agentExitCode -ne 0) {
                 Add-Content $logPath "$(Get-Date -Format o) agent=$agent iteration=$iteration status=failed"
