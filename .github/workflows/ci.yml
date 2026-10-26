@@ -80,7 +80,7 @@ jobs:
           docker build --tag calculator-frontend-ci .
           docker run --detach --name "$container" --publish 127.0.0.1::80 calculator-frontend-ci >/dev/null
           port="$(docker port "$container" 80/tcp | sed 's/.*://')"
-          curl --fail --retry 10 --retry-delay 1 "http://127.0.0.1:${port}/" | grep -q "Calculator"
+          curl --fail --retry-all-errors --retry 10 --retry-delay 1 "http://127.0.0.1:${port}/" | grep -q "Calculator"
       - name: Test backend container and API contract
         shell: bash
         run: |
@@ -93,7 +93,7 @@ jobs:
           docker build --tag calculator-backend-ci --file backend/Dockerfile backend
           docker run --detach --name "$container" --publish 127.0.0.1::8000 calculator-backend-ci >/dev/null
           port="$(docker port "$container" 8000/tcp | sed 's/.*://')"
-          curl --fail --retry 20 --retry-delay 1 "http://127.0.0.1:${port}/healthz" | grep -q '"status":"ok"'
+          curl --fail --retry-all-errors --retry 20 --retry-delay 1 "http://127.0.0.1:${port}/healthz" | grep -q '"status":"ok"'
           curl --fail --request POST --header "Content-Type: application/json" \
             --data '{"operation":"multiply","a":6,"b":7}' \
             "http://127.0.0.1:${port}/calculate" | grep -q '"result":42.0'
