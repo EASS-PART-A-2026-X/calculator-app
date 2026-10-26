@@ -7,6 +7,13 @@ set -u
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 LOOP_ISSUE="$("$GH" issue list -R "$REPO" -l loop --state all --json number -q '.[0].number')"
+LOCK_DIR="$ROOT_DIR/.copilot-loop.lock"
+
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  printf '%s\n' "Another Copilot loop is already running." >&2
+  exit 1
+fi
+trap 'rmdir "$LOCK_DIR"' EXIT
 
 advance_turn() {
   local current="$1"

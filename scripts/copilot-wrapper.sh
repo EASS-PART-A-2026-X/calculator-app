@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec "/mnt/c/Users/ori/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim/copilot.exe" "$@"
+exec "C:/Users/ori/AppData/Roaming/npm/copilot.cmd" "$@"

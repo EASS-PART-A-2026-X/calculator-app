@@ -5,3 +5,4 @@ backend/*.egg-info/
 frontend/dist/
 frontend/node_modules/
 .copilot-loop.log
+.copilot-loop.lock/
