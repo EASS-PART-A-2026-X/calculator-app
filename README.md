@@ -118,6 +118,13 @@ export COPILOT="$PWD/scripts/copilot-wrapper.sh"
 bash scripts/copilot-loop.sh
 ```
 
+For a long-running Windows session, use the supervisor so a transient CLI
+failure is retried without starting A and B concurrently:
+
+```powershell
+.\scripts\copilot-loop-supervisor.ps1
+```
+
 Each agent pulls `main` before its turn, stashes unexpected dirty work as
 `loop-leftover`, and must commit or push its work before returning to a clean
 `main`. The loop checks the `loop-done` and `turn:A`/`turn:B` labels on the
