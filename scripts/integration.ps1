@@ -1,0 +1,29 @@
+$ErrorActionPreference = "Stop"
+
+$projectRoot = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
+$imageName = "calculator-app:integration"
+$containerName = "calculator-app-integration"
+
+Push-Location $projectRoot
+try {
+    docker build --tag $imageName .
+    docker rm --force $containerName 2>$null
+    docker run --detach --name $containerName --publish 127.0.0.1::80 $imageName | Out-Null
+
+    $port = docker port $containerName 80/tcp
+    if (-not $port) {
+        throw "The calculator container did not publish port 80."
+    }
+
+    $portNumber = ($port -split ":")[-1]
+    $response = Invoke-WebRequest -Uri "http://127.0.0.1:$portNumber" -UseBasicParsing
+    if ($response.StatusCode -ne 200 -or $response.Content -notmatch "Calculator") {
+        throw "The calculator page failed the integration check."
+    }
+
+    Write-Output "Integration check passed."
+}
+finally {
+    docker rm --force $containerName 2>$null
+    Pop-Location
+}
