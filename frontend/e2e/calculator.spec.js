@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+
+test("calculates with the keyboard and records the result", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.type("6*7");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("button", { name: "Clear" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toContainText("6×7");
+  await expect(page.getByRole("listitem")).toContainText("42");
+  await expect(page.getByLabel("Calculator display")).toHaveText("42");
+});
+
+test("shows a divide-by-zero error and recovers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "8" }).click();
+  await page.getByRole("button", { name: "÷" }).click();
+  await page.getByRole("button", { name: "0" }).click();
+  await page.getByRole("button", { name: "=" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(/cannot divide by zero/i);
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Calculator display")).toHaveText("0");
+});
