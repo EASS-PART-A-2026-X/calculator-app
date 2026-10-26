@@ -30,8 +30,11 @@ try {
 
             $prompt = Get-Content (Join-Path $root "$agent.md") -Raw
             $prompt = "$prompt`niter=$iteration"
+            $previousErrorActionPreference = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
             & $copilot -p $prompt --allow-all-tools 1>> $logPath 2>> $errorLogPath
             $agentExitCode = $LASTEXITCODE
+            $ErrorActionPreference = $previousErrorActionPreference
             if ($agentExitCode -ne 0) {
                 Add-Content $logPath "$(Get-Date -Format o) agent=$agent iteration=$iteration status=failed"
             }
