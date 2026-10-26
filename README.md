@@ -26,7 +26,7 @@ The frontend calculates entirely in the browser and does not need the backend.
 | `Dockerfile` | Production frontend image (nginx) |
 | `backend/Dockerfile` | Backend image (Uvicorn) |
 | `scripts/` | Validation and container smoke-test scripts |
-| `.github/workflows/ci.yml` | CI: frontend tests, build and e2e tests, plus backend tests |
+| `.github/workflows/ci.yml` | CI: frontend tests and build, backend tests, container smoke tests |
 
 ## Run locally
 
