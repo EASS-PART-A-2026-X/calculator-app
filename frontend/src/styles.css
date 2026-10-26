@@ -111,6 +111,12 @@ body::before {
   min-height: 100vh;
   padding: 56px var(--space-5);
 }
+.update-banner { position: fixed; z-index: 2; top: 16px; left: 50%; display: flex; max-width: min(620px, calc(100% - 28px)); align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; transform: translateX(-50%); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); color: var(--color-text-control); background: var(--color-surface-primary); box-shadow: var(--elevation-card); font-size: .78rem; }
+.update-banner strong { color: var(--color-text-success-muted); }
+.update-banner div { display: flex; flex: 0 0 auto; gap: 8px; }
+.update-banner button { padding: 6px 10px; border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); color: var(--color-text-control); background: var(--color-surface-control); cursor: pointer; font-size: .72rem; }
+.update-banner button:last-child { color: var(--color-text-success); background: var(--color-surface-success); }
+.update-banner button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .calculator-card, .history-card {
   border: 1px solid var(--color-border-subtle);

@@ -4,6 +4,7 @@ import "./styles.css";
 import { evaluateExpression, formatResult } from "./calculator.js";
 import { getStatus } from "./status.js";
 import { loadPreferences, resetPreferences, savePreferences } from "./preferences.js";
+import { activateServiceWorker, loadDraft, registerServiceWorker, saveDraft } from "./pwa.js";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -29,11 +30,12 @@ const buttons = [
 ];
 
 function App() {
-  const [expression, setExpression] = useState("");
+  const [expression, setExpression] = useState(() => loadDraft());
   const [history, setHistory] = useState([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("loading");
   const [preferences, setPreferences] = useState(() => loadPreferences());
+  const [updateRegistration, setUpdateRegistration] = useState(null);
   const justCalculated = useRef(false);
 
   const display = expression || "0";
@@ -96,6 +98,16 @@ function App() {
   };
 
   useEffect(() => {
+    saveDraft(expression);
+  }, [expression]);
+
+  useEffect(() => {
+    registerServiceWorker({ onUpdateAvailable: setUpdateRegistration }).catch(() => {
+      // Local calculations remain available when service-worker registration is unavailable.
+    });
+  }, []);
+
+  useEffect(() => {
     const finishLoading = () => setStatus(navigator.onLine ? "ready" : "offline");
     const handleOnline = () => setStatus("ready");
     const handleOffline = () => setStatus("offline");
@@ -129,6 +141,15 @@ function App() {
   const statusDetails = getStatus(status, error);
   return (
     <main className="app-shell">
+      {updateRegistration && (
+        <aside className="update-banner" role="status">
+          <span><strong>Update ready.</strong> Refresh when you are ready; your current expression will be kept.</span>
+          <div>
+            <button onClick={() => setUpdateRegistration(null)} type="button">Later</button>
+            <button onClick={() => activateServiceWorker(updateRegistration)} type="button">Refresh</button>
+          </div>
+        </aside>
+      )}
       <section className="calculator-card" aria-label="Calculator">
         <header className="app-header">
           <div>
