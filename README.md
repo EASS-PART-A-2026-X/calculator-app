@@ -7,13 +7,14 @@ It does not contain a backend API.
 
 ### Current files
 
-- `index.html` - calculator page and client-side calculation logic.
-- `Dockerfile` - builds an nginx image and copies `index.html` into the nginx document root.
+- `frontend/index.html` - calculator page and client-side calculation logic.
+- `Dockerfile` - builds an nginx image and copies `frontend/index.html` into the nginx document root.
 - `scripts/integration.ps1` - builds and runs the nginx container, then checks that the page responds and contains `Calculator`.
 
 There are currently no Python files, `pyproject.toml`, `requirements.txt`,
 `package.json`, pytest configuration, or automated backend tests in this
-repository.
+repository. The repository history was also checked; its available commits
+contain only the static nginx application and no backend implementation.
 
 ## Runtime behavior
 
@@ -27,10 +28,20 @@ is evaluated. Invalid expressions and non-finite results are shown as
 
 ## Testing performed
 
-### Test discovery
+### Backend validation
 
-No pytest suite was found. Backend testing and coverage are not applicable to
-the current repository because no backend source or backend test files exist.
+Backend validation result: **not applicable**.
+
+No backend source, backend entry point, dependency manifest, pytest suite, or
+coverage configuration exists. Therefore, there is no backend implementation
+that can be executed or covered by pytest.
+
+Checks performed:
+
+- Searched the working tree for backend source and test files.
+- Inspected the repository history and committed file lists.
+- Confirmed that no `main.py`, `pyproject.toml`, `requirements.txt`, or
+  pytest configuration is present.
 
 ### Docker integration test
 
@@ -51,6 +62,10 @@ open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specifie
 
 Start Docker Desktop and rerun the command to perform the container
 integration check.
+
+The current Dockerfile builds an nginx frontend image, not a backend image.
+Consequently, even with Docker running, this script would validate only the
+static frontend container.
 
 ## Gaps and recommendations
 
