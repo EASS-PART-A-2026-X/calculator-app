@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec "C:/Program Files/GitHub CLI/gh.exe" "$@"
+exec "/mnt/c/Program Files/GitHub CLI/gh.exe" "$@"
