@@ -1,18 +1,30 @@
 #!/usr/bin/env bash
-set -eu
+set -u
 
 : "${REPO:?Set REPO to owner/name before starting the loop}"
 : "${GH:=gh}"
 : "${COPILOT:=copilot}"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+LOOP_ISSUE="$("$GH" issue list -R "$REPO" -l loop --state all --json number -q '.[0].number')"
+
+advance_turn() {
+  local current="$1"
+  local next="B"
+  [ "$current" = "B" ] && next="A"
+  "$GH" issue edit "$LOOP_ISSUE" -R "$REPO" \
+    --remove-label "turn:$current" --add-label "turn:$next" >/dev/null
+}
 
 for i in $(seq 1 100); do
   for AGENT in A B; do
     labels="$("$GH" issue list -R "$REPO" -l loop --state all --json labels -q '.[0].labels[].name')"
     printf '%s\n' "$labels" | grep -q '^loop-done$' && exit 0
     if printf '%s\n' "$labels" | grep -q "^turn:$AGENT$"; then
-      "$COPILOT" -p "$(cat "$ROOT_DIR/$AGENT.md") iter=$i" --allow-all-tools
+      if ! "$COPILOT" -p "$(cat "$ROOT_DIR/$AGENT.md") iter=$i" --allow-all-tools; then
+        printf '%s agent=%s iteration=%s status=failed\n' "$(date -Iseconds)" "$AGENT" "$i" >> "$ROOT_DIR/.copilot-loop.log"
+      fi
+      advance_turn "$AGENT"
     fi
   done
 done

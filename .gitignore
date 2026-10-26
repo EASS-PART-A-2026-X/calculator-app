@@ -4,3 +4,4 @@ backend/__pycache__/
 backend/*.egg-info/
 frontend/dist/
 frontend/node_modules/
+.copilot-loop.log
