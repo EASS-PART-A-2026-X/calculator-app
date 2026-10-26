@@ -122,21 +122,25 @@ function normalizeFormatOptions(options = {}) {
   const notation = ["auto", "fixed", "scientific"].includes(options.notation)
     ? options.notation
     : DEFAULT_FORMAT_OPTIONS.notation;
-  return { precision, notation };
+  return { precision, notation, locale: options.locale };
 }
 
 export function formatResult(value, options = DEFAULT_FORMAT_OPTIONS) {
   if (!Number.isFinite(value)) throw new Error("Invalid result");
-  const { precision, notation } = normalizeFormatOptions(options);
+  const { precision, notation, locale } = normalizeFormatOptions(options);
   if (Object.is(value, -0)) value = 0;
   const absoluteValue = Math.abs(value);
   const useScientific = notation === "scientific"
     || (notation === "auto" && (absoluteValue >= 1e12 || (absoluteValue > 0 && absoluteValue < 1e-9)));
 
   if (useScientific) {
-    return value.toExponential(precision).replace(/(\.\d*?[1-9])0+e/, "$1e").replace(/\.0+e/, "e");
+    const result = value.toExponential(precision).replace(/(\.\d*?[1-9])0+e/, "$1e").replace(/\.0+e/, "e");
+    return locale ? new Intl.NumberFormat(locale === "browser" ? undefined : locale, { useGrouping: false, maximumFractionDigits: precision, notation: "scientific" }).format(value) : result;
   }
-  if (notation === "fixed") return value.toFixed(precision);
-  if (Number.isInteger(value)) return String(value);
-  return String(Number(value.toFixed(precision)));
+  if (notation === "fixed") {
+    return locale ? new Intl.NumberFormat(locale === "browser" ? undefined : locale, { useGrouping: false, minimumFractionDigits: precision, maximumFractionDigits: precision }).format(value) : value.toFixed(precision);
+  }
+  if (Number.isInteger(value)) return locale ? new Intl.NumberFormat(locale === "browser" ? undefined : locale, { useGrouping: false }).format(value) : String(value);
+  const rounded = String(Number(value.toFixed(precision)));
+  return locale ? new Intl.NumberFormat(locale === "browser" ? undefined : locale, { useGrouping: false, maximumFractionDigits: precision }).format(Number(rounded)) : rounded;
 }

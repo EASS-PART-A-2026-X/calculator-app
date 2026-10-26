@@ -21,6 +21,7 @@ test("preferences use safe defaults and persist only known values", () => {
     tactileFeedback: false,
     precision: 10,
     notation: "auto",
+    locale: "browser",
   });
 });
 
@@ -33,6 +34,7 @@ test("malformed or unavailable storage falls back to defaults", () => {
     tactileFeedback: false,
     precision: 10,
     notation: "auto",
+    locale: "browser",
   });
   assert.deepEqual(resetPreferences(store), DEFAULT_PREFERENCES);
 });

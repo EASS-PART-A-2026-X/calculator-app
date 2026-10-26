@@ -5,6 +5,7 @@ import { evaluateExpression, formatResult } from "./calculator.js";
 import { getStatus } from "./status.js";
 import { loadPreferences, resetPreferences, savePreferences } from "./preferences.js";
 import { activateServiceWorker, loadDraft, registerServiceWorker, saveDraft } from "./pwa.js";
+import { localizeError, translate } from "./i18n.js";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -55,7 +56,7 @@ function App() {
       setError("");
       setStatus(navigator.onLine ? "saved" : "offline");
     } catch (calculationError) {
-      setError(calculationError.message);
+      setError(localizeError(calculationError, preferences.locale));
       setStatus("error");
     }
   };
@@ -162,12 +163,12 @@ function App() {
 
         <p className={`status-message status-${status}`} role="status" aria-label={`${statusDetails.label} status`}>
           <span aria-hidden="true" className="status-mark" />
-          <strong>{statusDetails.label}</strong>
-          <span>{statusDetails.message}</span>
+          <strong>{translate(statusDetails.label.toLowerCase(), preferences.locale)}</strong>
+          <span>{translate(statusDetails.message, preferences.locale)}</span>
         </p>
 
         <div className={`display ${error ? "display-error" : ""}`}>
-          <span className="expression-preview">{error || "Ready to calculate"}</span>
+          <span className="expression-preview">{error || translate("readyMessage", preferences.locale)}</span>
           <output aria-label="Calculator display">{display}</output>
         </div>
 
@@ -207,6 +208,18 @@ function App() {
                 <option value="10">10 places</option>
                 <option value="14">14 places</option>
                 <option value="20">20 places</option>
+              </select>
+            </label>
+            <label className="settings-select">
+              <span><strong>Language</strong><small>Choose the language used by labels and messages.</small></span>
+              <select
+                aria-label="Language"
+                value={preferences.locale}
+                onChange={(event) => updatePreference("locale", event.target.value)}
+              >
+                <option value="browser">Browser language</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
               </select>
             </label>
             <label className="settings-select">

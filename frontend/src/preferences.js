@@ -4,6 +4,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   tactileFeedback: false,
   precision: 10,
   notation: "auto",
+  locale: "browser",
 });
 
 const STORAGE_KEY = "calculator.preferences.v1";
@@ -16,6 +17,10 @@ function normalizeNotation(value) {
   return ["auto", "fixed", "scientific"].includes(value) ? value : DEFAULT_PREFERENCES.notation;
 }
 
+function normalizeLocale(value) {
+  return ["browser", "en", "de"].includes(value) ? value : DEFAULT_PREFERENCES.locale;
+}
+
 export function loadPreferences(storage = globalThis.localStorage) {
   try {
     const parsed = JSON.parse(storage.getItem(STORAGE_KEY) || "{}");
@@ -26,6 +31,7 @@ export function loadPreferences(storage = globalThis.localStorage) {
       tactileFeedback: parsed.tactileFeedback === true,
       precision: normalizePrecision(parsed.precision),
       notation: normalizeNotation(parsed.notation),
+      locale: normalizeLocale(parsed.locale),
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };
@@ -39,6 +45,7 @@ export function savePreferences(preferences, storage = globalThis.localStorage) 
     tactileFeedback: preferences.tactileFeedback === true,
     precision: normalizePrecision(preferences.precision),
     notation: normalizeNotation(preferences.notation),
+    locale: normalizeLocale(preferences.locale),
   };
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(safe));
