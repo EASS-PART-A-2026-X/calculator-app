@@ -252,6 +252,18 @@ h2 { font-size: 1.45rem; }
   .key:focus-visible, .clear-history:focus-visible { outline: 2px solid Highlight; }
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-subtle: currentColor;
+    --color-border-control: currentColor;
+    --color-border-hover: currentColor;
+    --color-text-muted: var(--color-text-primary);
+    --color-text-subtle: var(--color-text-primary);
+    --color-text-control-muted: var(--color-text-control);
+  }
+  .key:focus-visible { outline-width: 3px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

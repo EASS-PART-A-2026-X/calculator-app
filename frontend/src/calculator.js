@@ -17,7 +17,7 @@ function tokenize(expression) {
       continue;
     }
 
-    if ("+-*/()".includes(character)) {
+    if ("+-*/()%".includes(character)) {
       tokens.push(character);
       index += 1;
       continue;
@@ -81,6 +81,12 @@ export function evaluateExpression(expression) {
       return;
     }
 
+    if (token === "%") {
+      if (expectsValue) throw new Error("Invalid expression");
+      values.push(values.pop() / 100);
+      return;
+    }
+
     if (expectsValue && token === "-") {
       operators.push("u-");
       return;
@@ -108,6 +114,27 @@ export function evaluateExpression(expression) {
     throw new Error("Invalid result");
   }
   return values[0];
+}
+
+function isWrappedInParentheses(expression) {
+  let depth = 0;
+  for (let index = 0; index < expression.length; index += 1) {
+    if (expression[index] === "(") depth += 1;
+    if (expression[index] === ")") depth -= 1;
+    if (depth === 0 && index < expression.length - 1) return false;
+  }
+  return depth === 0;
+}
+
+export function toggleSign(expression) {
+  if (!expression) return expression;
+  if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(expression)) {
+    return expression.startsWith("-") ? expression.slice(1) : `-${expression}`;
+  }
+  if (expression.startsWith("-(") && isWrappedInParentheses(expression.slice(1))) {
+    return expression.slice(2, -1);
+  }
+  return `-(${expression})`;
 }
 
 const DEFAULT_FORMAT_OPTIONS = Object.freeze({

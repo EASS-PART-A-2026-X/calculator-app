@@ -1,6 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateExpression, formatResult } from "./calculator.js";
+import { evaluateExpression, formatResult, toggleSign } from "./calculator.js";
+
+test("supports postfix percentages", () => {
+  assert.equal(evaluateExpression("50%"), 0.5);
+  assert.equal(evaluateExpression("200 * 10%"), 20);
+  assert.equal(evaluateExpression("(20 + 30)%"), 0.5);
+  assert.throws(() => evaluateExpression("%5"), /Invalid expression/);
+});
+
+test("toggles the sign of numbers and whole expressions", () => {
+  assert.equal(toggleSign("5"), "-5");
+  assert.equal(toggleSign("-5"), "5");
+  assert.equal(toggleSign("2+3"), "-(2+3)");
+  assert.equal(toggleSign("-(2+3)"), "2+3");
+  assert.equal(toggleSign("-(1)+(2)"), "-(-(1)+(2))");
+  assert.equal(evaluateExpression(toggleSign("2+3")), -5);
+  assert.equal(toggleSign(""), "");
+});
 
 test("respects arithmetic precedence and parentheses", () => {
   assert.equal(evaluateExpression("2 + 3 * 4"), 14);

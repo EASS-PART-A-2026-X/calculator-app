@@ -11,6 +11,20 @@ test("calculates with the keyboard and records the result", async ({ page }) => 
   await expect(page.getByLabel("Calculator display")).toHaveText("42");
 });
 
+test("supports percent and sign toggle, and keeps history after reload", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.type("200*10");
+  await page.getByRole("button", { name: "%" }).click();
+  await page.getByRole("button", { name: "=" }).click();
+  await expect(page.getByLabel("Calculator display")).toHaveText("20");
+
+  await page.getByRole("button", { name: "±" }).click();
+  await expect(page.getByLabel("Calculator display")).toHaveText("-20");
+
+  await page.reload();
+  await expect(page.getByRole("listitem")).toContainText("200×10%");
+});
+
 test("shows a divide-by-zero error and recovers", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "8" }).click();

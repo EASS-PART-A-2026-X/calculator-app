@@ -1,7 +1,8 @@
-import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
+import { Component, StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { evaluateExpression, formatResult } from "./calculator.js";
+import { evaluateExpression, formatResult, toggleSign } from "./calculator.js";
+import { HISTORY_LIMIT, loadHistory, saveHistory } from "./history.js";
 import { getStatus } from "./status.js";
 import { loadPreferences, resetPreferences, savePreferences } from "./preferences.js";
 import { activateServiceWorker, loadDraft, registerServiceWorker, saveDraft } from "./pwa.js";
@@ -27,12 +28,38 @@ const buttons = [
   { label: "0", value: "0" },
   { label: ")", value: ")", className: "utility" },
   { label: ".", value: "." },
+  { label: "±", action: "sign", className: "utility" },
+  { label: "%", value: "%", className: "utility" },
   { label: "=", action: "equals", className: "equals span-two" },
 ];
 
+class ErrorBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="app-shell">
+        <section className="calculator-card" role="alert">
+          <p className="eyebrow">Something went wrong</p>
+          <h1>Calculator</h1>
+          <p>The calculator hit an unexpected error. Reloading usually fixes it.</p>
+          <button className="reset-preferences" onClick={() => window.location.reload()} type="button">
+            Reload
+          </button>
+        </section>
+      </main>
+    );
+  }
+}
+
 function App() {
   const [expression, setExpression] = useState(() => loadDraft());
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState(() => loadHistory());
   const [error, setError] = useState("");
   const [status, setStatus] = useState("loading");
   const [preferences, setPreferences] = useState(() => loadPreferences());
@@ -50,7 +77,7 @@ function App() {
     try {
       const value = evaluateExpression(expression);
       const result = formatResult(value, preferences);
-      setHistory((items) => [{ expression, value }, ...items].slice(0, 5));
+      setHistory((items) => [{ expression, value }, ...items].slice(0, HISTORY_LIMIT));
       setExpression(result);
       justCalculated.current = true;
       setError("");
@@ -83,6 +110,11 @@ function App() {
       justCalculated.current = false;
       setError("");
       setStatus((current) => (current === "offline" ? current : "ready"));
+    } else if (action === "sign") {
+      setExpression((current) => toggleSign(current));
+      justCalculated.current = false;
+      setError("");
+      setStatus((current) => (current === "offline" ? current : "ready"));
     } else if (action === "equals") {
       calculate();
     }
@@ -104,6 +136,10 @@ function App() {
   }, [expression]);
 
   useEffect(() => {
+    saveHistory(history);
+  }, [history]);
+
+  useEffect(() => {
     registerServiceWorker({ onUpdateAvailable: setUpdateRegistration }).catch(() => {
       // Local calculations remain available when service-worker registration is unavailable.
     });
@@ -117,7 +153,7 @@ function App() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     const onKeyDown = (event) => {
-      if (/^[0-9.+\-*/()]$/.test(event.key)) {
+      if (/^[0-9.+\-*/()%]$/.test(event.key)) {
         handleInput(event.key);
       } else if (event.key === "Enter" || event.key === "=") {
         calculate();
@@ -286,7 +322,7 @@ function App() {
         ) : (
           <div className="empty-history">
             <span className="empty-icon">⌁</span>
-            <p>Results from this session will appear here.</p>
+            <p>Your recent results will appear here.</p>
           </div>
         )}
       </aside>
@@ -296,6 +332,8 @@ function App() {
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );
