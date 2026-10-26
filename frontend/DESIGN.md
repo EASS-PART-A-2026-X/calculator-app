@@ -19,7 +19,9 @@ instead of introducing one-off colors or shadows.
 - **Default:** restrained ink controls and a clear ivory display.
 - **Hover / pressed:** controls brighten on hover and compress on press.
 - **Focus:** a pear, three-pixel-offset outline is reserved for keyboard focus.
-- **Disabled:** use the muted control tokens and retain readable contrast.
+- **Disabled:** use the dedicated `--color-surface-disabled` and
+  `--color-text-disabled` tokens, remove hover movement, and retain readable
+  contrast.
 - **Error:** the display uses the semantic error token without changing layout.
 - **Empty:** history uses the small constellation-like `⌁` motif and a warm message.
 - **Loading / offline:** preserve the same layout and use status text or the existing
