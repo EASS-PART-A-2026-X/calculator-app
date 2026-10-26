@@ -12,6 +12,8 @@ React/Vite frontend and FastAPI backend for a calculator application.
 - `scripts/backend-integration.ps1` - builds and smoke-tests the backend container.
 - `scripts/validate.ps1` - runs the complete local validation loop.
 - `.github/workflows/ci.yml` - runs frontend tests/builds and backend tests on pushes and pull requests.
+- `scripts/copilot-loop.sh` - runs the A/B Copilot turns sequentially in one shared clone.
+- `A.md` and `B.md` - shared-clone turn instructions for the two message channels.
 
 The frontend calculates in the browser and does not depend on the backend.
 Expressions are parsed without dynamic code evaluation and support arithmetic
@@ -96,3 +98,18 @@ npm run dev
 
 Generated build output, dependencies, Python caches, and coverage files are
 excluded by `.gitignore`.
+
+## Sequential Copilot loop
+
+The A/B loop is intentionally one process and never starts both agents at the
+same time. Set the repository before running it from Git Bash:
+
+```bash
+export REPO=owner/name
+bash scripts/copilot-loop.sh
+```
+
+Each agent pulls `main` before its turn, stashes unexpected dirty work as
+`loop-leftover`, and must commit or push its work before returning to a clean
+`main`. The loop checks the `loop-done` and `turn:A`/`turn:B` labels on the
+first loop issue. The labels remain the agents' message-channel labels.
