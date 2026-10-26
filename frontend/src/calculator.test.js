@@ -14,6 +14,15 @@ test("supports decimals and unary negatives", () => {
   assert.equal(formatResult(evaluateExpression("2 / 3")), "0.6666666667");
 });
 
+test("formats results with deterministic precision and notation", () => {
+  assert.equal(formatResult(1.23456, { precision: 2, notation: "auto" }), "1.23");
+  assert.equal(formatResult(1.2, { precision: 3, notation: "fixed" }), "1.200");
+  assert.equal(formatResult(123456, { precision: 2, notation: "scientific" }), "1.23e+5");
+  assert.equal(formatResult(0.00000000012, { precision: 2, notation: "auto" }), "1.2e-10");
+  assert.equal(formatResult(-0, { precision: 2, notation: "fixed" }), "0.00");
+  assert.throws(() => formatResult(Number.NaN), /Invalid result/);
+});
+
 test("rejects division by zero and malformed expressions", () => {
   assert.throws(() => evaluateExpression("4 / 0"), /Cannot divide by zero/);
   assert.throws(() => evaluateExpression("2 +"), /Incomplete expression/);

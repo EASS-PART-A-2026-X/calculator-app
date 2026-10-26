@@ -20,6 +20,11 @@ The frontend calculates in the browser and does not depend on the backend.
 Expressions are parsed without dynamic code evaluation and support arithmetic
 operators, parentheses, decimals, and unary negatives.
 
+Display preferences can control decimal precision (4–20 places) and fixed,
+automatic, or scientific notation. These settings affect presentation only;
+calculation values remain numeric and are kept separately from formatted history
+labels.
+
 ## Runtime monitoring and MQTT
 
 The backend exposes `/healthz` for liveness and `/readyz` for readiness. Both

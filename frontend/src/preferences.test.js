@@ -19,6 +19,8 @@ test("preferences use safe defaults and persist only known values", () => {
     autoClearAfterEquals: true,
     compactKeypad: true,
     tactileFeedback: false,
+    precision: 10,
+    notation: "auto",
   });
 });
 
@@ -29,6 +31,8 @@ test("malformed or unavailable storage falls back to defaults", () => {
     autoClearAfterEquals: true,
     compactKeypad: false,
     tactileFeedback: false,
+    precision: 10,
+    notation: "auto",
   });
   assert.deepEqual(resetPreferences(store), DEFAULT_PREFERENCES);
 });

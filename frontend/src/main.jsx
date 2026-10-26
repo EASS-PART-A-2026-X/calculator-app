@@ -47,8 +47,9 @@ function App() {
   const calculate = () => {
     if (!expression) return;
     try {
-      const result = formatResult(evaluateExpression(expression));
-      setHistory((items) => [{ expression, result }, ...items].slice(0, 5));
+      const value = evaluateExpression(expression);
+      const result = formatResult(value, preferences);
+      setHistory((items) => [{ expression, value }, ...items].slice(0, 5));
       setExpression(result);
       justCalculated.current = true;
       setError("");
@@ -194,6 +195,32 @@ function App() {
               />
               <span><strong>Start fresh after equals</strong><small>Typing a new number replaces the previous result.</small></span>
             </label>
+            <label className="settings-select">
+              <span><strong>Display precision</strong><small>Choose decimal places for rounded results.</small></span>
+              <select
+                aria-label="Display precision"
+                value={preferences.precision}
+                onChange={(event) => updatePreference("precision", Number(event.target.value))}
+              >
+                <option value="4">4 places</option>
+                <option value="6">6 places</option>
+                <option value="10">10 places</option>
+                <option value="14">14 places</option>
+                <option value="20">20 places</option>
+              </select>
+            </label>
+            <label className="settings-select">
+              <span><strong>Number notation</strong><small>Automatic notation keeps very large values readable.</small></span>
+              <select
+                aria-label="Number notation"
+                value={preferences.notation}
+                onChange={(event) => updatePreference("notation", event.target.value)}
+              >
+                <option value="auto">Automatic</option>
+                <option value="fixed">Fixed</option>
+                <option value="scientific">Scientific</option>
+              </select>
+            </label>
             <label>
               <input
                 checked={preferences.compactKeypad}
@@ -239,7 +266,7 @@ function App() {
             {history.map((item, index) => (
               <li key={`${item.expression}-${index}`}>
                 <span>{item.expression.replaceAll("*", "×").replaceAll("/", "÷")}</span>
-                <strong>= {item.result}</strong>
+                <strong>= {formatResult(item.value, preferences)}</strong>
               </li>
             ))}
           </ul>

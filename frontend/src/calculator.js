@@ -110,6 +110,33 @@ export function evaluateExpression(expression) {
   return values[0];
 }
 
-export function formatResult(value) {
-  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(10)));
+const DEFAULT_FORMAT_OPTIONS = Object.freeze({
+  precision: 10,
+  notation: "auto",
+});
+
+function normalizeFormatOptions(options = {}) {
+  const precision = Number.isInteger(options.precision) && options.precision >= 0 && options.precision <= 20
+    ? options.precision
+    : DEFAULT_FORMAT_OPTIONS.precision;
+  const notation = ["auto", "fixed", "scientific"].includes(options.notation)
+    ? options.notation
+    : DEFAULT_FORMAT_OPTIONS.notation;
+  return { precision, notation };
+}
+
+export function formatResult(value, options = DEFAULT_FORMAT_OPTIONS) {
+  if (!Number.isFinite(value)) throw new Error("Invalid result");
+  const { precision, notation } = normalizeFormatOptions(options);
+  if (Object.is(value, -0)) value = 0;
+  const absoluteValue = Math.abs(value);
+  const useScientific = notation === "scientific"
+    || (notation === "auto" && (absoluteValue >= 1e12 || (absoluteValue > 0 && absoluteValue < 1e-9)));
+
+  if (useScientific) {
+    return value.toExponential(precision).replace(/(\.\d*?[1-9])0+e/, "$1e").replace(/\.0+e/, "e");
+  }
+  if (notation === "fixed") return value.toFixed(precision);
+  if (Number.isInteger(value)) return String(value);
+  return String(Number(value.toFixed(precision)));
 }
