@@ -5,6 +5,7 @@ React/Vite frontend and FastAPI backend for a calculator application.
 ## Project layout
 
 - `frontend/` - React calculator UI, expression parser, and session history.
+- `frontend/DESIGN.md` - visual direction, token usage, and state guidance.
 - `backend/` - FastAPI health and calculation endpoints with pytest coverage.
 - `Dockerfile` - production frontend image served by nginx.
 - `backend/Dockerfile` - backend image served by Uvicorn.

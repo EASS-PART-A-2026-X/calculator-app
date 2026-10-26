@@ -1,23 +1,53 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
 
 :root {
-  font-family: "DM Sans", sans-serif;
+  /* Brand tokens: midnight ink, coral warmth, pear light. */
+  --font-ui: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-size-body: 1rem;
+  --font-size-caption: .75rem;
+  --font-size-display: clamp(2.2rem, 8vw, 3.35rem);
+  --line-height-body: 1.5;
+  --line-height-tight: 1.1;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --elevation-card: 0 24px 60px var(--color-shadow);
+  --elevation-display: 0 10px 24px var(--color-shadow-display);
+  --elevation-action: 0 8px 24px var(--color-shadow-success);
+  --z-background: -1;
+  --z-content: 0;
+  --motion-fast: 150ms;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
   color: var(--color-text-primary);
   background: var(--color-canvas);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   font-synthesis: none;
   --color-canvas: #0c1020;
-  --color-canvas-glow-a: #6c4ac744;
-  --color-canvas-glow-b: #2765a733;
+  --color-canvas-glow-a: #e26d5a26;
+  --color-canvas-glow-b: #a7d46f1c;
   --color-surface-primary: #1c2540;
   --color-surface-secondary: #151a30;
   --color-surface-control: #293250;
   --color-surface-control-hover: #384468;
   --color-surface-control-muted: #202741;
   --color-surface-utility: #25375f;
-  --color-surface-operator: #613b8d;
-  --color-surface-operator-hover: #7d4cae;
-  --color-surface-success: #d7ff70;
-  --color-surface-success-hover: #e6ff9e;
+  --color-surface-operator: #713e55;
+  --color-surface-operator-hover: #8d4c62;
+  --color-surface-success: #c9ef74;
+  --color-surface-success-hover: #dcfa91;
   --color-surface-success-muted: #465e38;
   --color-surface-display: #f8f6ff;
   --color-surface-display-end: #dcdcf0;
@@ -44,9 +74,7 @@
   --color-shadow: #00000052;
   --color-shadow-display: #00000018;
   --color-shadow-success: #8acb4b38;
-  --color-icon-empty: #b7a0ff;
-  --motion-fast: 150ms;
-  --motion-ease: ease;
+  --color-icon-empty: #f0a08d;
 }
 
 * { box-sizing: border-box; }
@@ -56,10 +84,10 @@ button { font: inherit; }
 body::before {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-background);
   background:
-    radial-gradient(circle at 12% 9%, var(--color-canvas-glow-a), transparent 30%),
-    radial-gradient(circle at 86% 78%, var(--color-canvas-glow-b), transparent 32%),
+    radial-gradient(circle at 10% 0%, var(--color-canvas-glow-a), transparent 34%),
+    radial-gradient(circle at 92% 100%, var(--color-canvas-glow-b), transparent 30%),
     var(--color-canvas);
   content: "";
 }
@@ -69,39 +97,41 @@ body::before {
 }
 
 .calculator-card, .history-card {
+  position: relative;
+  z-index: var(--z-content);
   background-image: linear-gradient(145deg, var(--color-surface-primary), var(--color-surface-secondary));
 }
 
 .app-shell {
   display: grid;
   grid-template-columns: minmax(320px, 452px) minmax(240px, 300px);
-  gap: 20px;
+  gap: var(--space-5);
   align-items: start;
   justify-content: center;
   min-height: 100vh;
-  padding: 56px 20px;
+  padding: 56px var(--space-5);
 }
 
 .calculator-card, .history-card {
   border: 1px solid var(--color-border-subtle);
-  border-radius: 24px;
-  box-shadow: 0 28px 80px var(--color-shadow), inset 0 1px var(--color-border-control);
-  backdrop-filter: blur(18px);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elevation-card), inset 0 1px var(--color-border-control);
+  backdrop-filter: blur(12px);
 }
-.calculator-card { padding: 30px; }
-.history-card { min-height: 360px; padding: 26px 22px; }
+.calculator-card { padding: var(--space-7); }
+.history-card { min-height: 360px; padding: var(--space-6) var(--space-5); }
 .app-header, .history-heading { display: flex; align-items: flex-start; justify-content: space-between; }
 .eyebrow { margin: 0 0 7px; color: var(--color-text-subtle); font-size: .68rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-h1, h2 { margin: 0; font-family: "Space Grotesk", sans-serif; letter-spacing: -.05em; }
+h1, h2 { margin: 0; font-family: var(--font-display); letter-spacing: -.05em; line-height: var(--line-height-tight); }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.45rem; }
 .status-dot { width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: var(--color-focus); box-shadow: 0 0 0 5px var(--color-canvas-glow-a), 0 0 18px var(--color-canvas-glow-b); }
-.display { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: 142px; margin: 28px 0 18px; padding: 23px; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: 18px; background: var(--color-surface-display); background-image: linear-gradient(145deg, var(--color-surface-display), var(--color-surface-display-end)); box-shadow: inset 0 1px var(--color-text-primary), 0 10px 24px var(--color-shadow-display); }
-.display output { max-width: 100%; overflow: auto; color: var(--color-text-display); font-family: "Space Grotesk", sans-serif; font-size: clamp(2.2rem, 8vw, 3.35rem); font-weight: 600; letter-spacing: -.06em; white-space: nowrap; scrollbar-width: none; }
+.display { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: 142px; margin: 28px 0 18px; padding: 23px; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-display); background-image: linear-gradient(145deg, var(--color-surface-display), var(--color-surface-display-end)); box-shadow: inset 0 1px var(--color-text-primary), var(--elevation-display); }
+.display output { max-width: 100%; overflow: auto; color: var(--color-text-display); font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 600; letter-spacing: -.06em; white-space: nowrap; scrollbar-width: none; }
 .expression-preview { min-height: 1.1em; color: var(--color-text-muted); font-size: .78rem; }
 .display-error output, .display-error .expression-preview { color: var(--color-text-error); }
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.key { min-height: 62px; border: 1px solid var(--color-border-control); border-radius: 14px; color: var(--color-text-control); background: var(--color-surface-control); cursor: pointer; font-size: 1.12rem; font-weight: 600; transition: transform var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); }
+.key { min-height: 62px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); color: var(--color-text-control); background: var(--color-surface-control); cursor: pointer; font-size: 1.12rem; font-weight: 600; transition: transform var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); }
 .key:hover { border-color: var(--color-border-hover); background: var(--color-surface-control-hover); transform: translateY(-2px); }
 .key:focus-visible, .clear-history:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .key:active { transform: translateY(0) scale(.97); }
@@ -109,17 +139,17 @@ h2 { font-size: 1.45rem; }
 .key.operator { color: var(--color-text-operator); background: var(--color-surface-operator); }
 .key.operator:hover { background: var(--color-surface-operator-hover); }
 .key.utility { color: var(--color-text-utility); background: var(--color-surface-utility); }
-.key.equals { color: var(--color-text-success); background: var(--color-surface-success); box-shadow: 0 8px 24px var(--color-shadow-success); }
+.key.equals { color: var(--color-text-success); background: var(--color-surface-success); box-shadow: var(--elevation-action); }
 .key.equals:hover { background: var(--color-surface-success-hover); box-shadow: 0 10px 28px var(--color-shadow-success); }
 .span-two { grid-column: span 2; }
 .keyboard-hint { margin: 17px 0 0; color: var(--color-text-muted); font-size: .72rem; text-align: center; }
 .history-actions { display: flex; align-items: center; gap: 10px; }
-.history-count { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; color: var(--color-text-success-muted); background: var(--color-surface-success-muted); font-size: .8rem; font-weight: 700; }
+.history-count { display: grid; width: 30px; height: 30px; place-items: center; border-radius: var(--radius-pill); color: var(--color-text-success-muted); background: var(--color-surface-success-muted); font-size: .8rem; font-weight: 700; }
 .clear-history { padding: 0; border: 0; color: var(--color-text-control-muted); background: transparent; cursor: pointer; font-size: .72rem; }
 .clear-history:hover { color: var(--color-text-success-muted); }
 .history-label { margin: 20px 0 16px; color: var(--color-text-muted); font-size: .8rem; }
 .history-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
-.history-list li { display: flex; flex-direction: column; gap: 4px; padding: 12px 13px; border: 1px solid var(--color-border-control); border-radius: 12px; background: var(--color-surface-secondary); color: var(--color-text-control-muted); font-size: .82rem; }
+.history-list li { display: flex; flex-direction: column; gap: 4px; padding: 12px 13px; border: 1px solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--color-surface-secondary); color: var(--color-text-control-muted); font-size: .82rem; }
 .history-list strong { color: var(--color-text-control); font-size: 1rem; }
 .empty-history { display: grid; place-items: center; min-height: 220px; padding: 20px; color: var(--color-text-muted); text-align: center; }
 .empty-icon { color: var(--color-icon-empty); font-size: 2rem; }
