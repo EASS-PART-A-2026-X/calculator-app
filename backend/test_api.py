@@ -13,6 +13,16 @@ def test_health_check() -> None:
     assert response.json() == {"message": "Calculator API is running"}
 
 
+def test_operational_health_endpoints() -> None:
+    health = client.get("/healthz")
+    readiness = client.get("/readyz")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert readiness.status_code == 200
+    assert readiness.json()["status"] == "ready"
+    assert readiness.json()["mqtt"]["configured"] is False
+
+
 def test_basic_operations() -> None:
     cases = [
         ("add", 2, 3, 5),

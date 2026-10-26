@@ -5,6 +5,7 @@ description = "FastAPI calculator backend"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.115.0",
+    "paho-mqtt>=2.1.0",
     "uvicorn[standard]>=0.30.0",
 ]
 
