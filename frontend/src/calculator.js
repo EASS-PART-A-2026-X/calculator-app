@@ -33,11 +33,17 @@ export function evaluateExpression(expression) {
   const tokens = tokenize(expression);
   const values = [];
   const operators = [];
-  const precedence = { "+": 1, "-": 1, "*": 2, "/": 2 };
+  const precedence = { "+": 1, "-": 1, "*": 2, "/": 2, "u-": 3 };
   let expectsValue = true;
 
   const applyOperator = () => {
     const operator = operators.pop();
+    if (operator === "u-") {
+      const value = values.pop();
+      if (value === undefined) throw new Error("Invalid expression");
+      values.push(-value);
+      return;
+    }
     const right = values.pop();
     const left = values.pop();
     if (operator === undefined || left === undefined || right === undefined) {
@@ -76,7 +82,8 @@ export function evaluateExpression(expression) {
     }
 
     if (expectsValue && token === "-") {
-      values.push(0);
+      operators.push("u-");
+      return;
     } else if (expectsValue) {
       throw new Error("Invalid expression");
     }

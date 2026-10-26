@@ -9,6 +9,8 @@ test("respects arithmetic precedence and parentheses", () => {
 
 test("supports decimals and unary negatives", () => {
   assert.equal(evaluateExpression("-2.5 * 4"), -10);
+  assert.equal(evaluateExpression("2 * -3"), -6);
+  assert.equal(evaluateExpression("12 / -3"), -4);
   assert.equal(formatResult(evaluateExpression("2 / 3")), "0.6666666667");
 });
 
