@@ -109,6 +109,15 @@ export REPO=owner/name
 bash scripts/copilot-loop.sh
 ```
 
+On Windows Git Bash, point the loop at the installed Windows CLIs if they are
+not already on the Bash `PATH`:
+
+```bash
+export GH="$PWD/scripts/gh-wrapper.sh"
+export COPILOT="$PWD/scripts/copilot-wrapper.sh"
+bash scripts/copilot-loop.sh
+```
+
 Each agent pulls `main` before its turn, stashes unexpected dirty work as
 `loop-leftover`, and must commit or push its work before returning to a clean
 `main`. The loop checks the `loop-done` and `turn:A`/`turn:B` labels on the
