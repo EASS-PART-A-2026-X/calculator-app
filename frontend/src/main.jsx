@@ -1,8 +1,9 @@
-import { StrictMode, useEffect, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { evaluateExpression, formatResult } from "./calculator.js";
 import { getStatus } from "./status.js";
+import { loadPreferences, resetPreferences, savePreferences } from "./preferences.js";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -32,6 +33,8 @@ function App() {
   const [history, setHistory] = useState([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("loading");
+  const [preferences, setPreferences] = useState(() => loadPreferences());
+  const justCalculated = useRef(false);
 
   const display = expression || "0";
   const historyLabel = useMemo(
@@ -45,6 +48,7 @@ function App() {
       const result = formatResult(evaluateExpression(expression));
       setHistory((items) => [{ expression, result }, ...items].slice(0, 5));
       setExpression(result);
+      justCalculated.current = true;
       setError("");
       setStatus(navigator.onLine ? "saved" : "offline");
     } catch (calculationError) {
@@ -54,23 +58,41 @@ function App() {
   };
 
   const handleInput = (value) => {
+    if (preferences.autoClearAfterEquals && justCalculated.current) {
+      setExpression(value);
+    } else {
+      setExpression((current) => `${current}${value}`);
+    }
+    justCalculated.current = false;
     setError("");
     setStatus((current) => (current === "offline" ? current : "ready"));
-    setExpression((current) => `${current}${value}`);
   };
 
   const handleAction = (action) => {
     if (action === "clear") {
       setExpression("");
+      justCalculated.current = false;
       setError("");
       setStatus(navigator.onLine ? "ready" : "offline");
     } else if (action === "delete") {
       setExpression((current) => current.slice(0, -1));
+      justCalculated.current = false;
       setError("");
       setStatus((current) => (current === "offline" ? current : "ready"));
     } else if (action === "equals") {
       calculate();
     }
+  };
+
+  const updatePreference = (name, value) => {
+    setPreferences((current) => savePreferences({ ...current, [name]: value }));
+  };
+
+  const resetPreferenceValues = () => setPreferences(resetPreferences());
+
+  const provideFeedback = () => {
+    if (!preferences.tactileFeedback || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if ("vibrate" in navigator) navigator.vibrate(8);
   };
 
   useEffect(() => {
@@ -127,18 +149,51 @@ function App() {
           <output aria-label="Calculator display">{display}</output>
         </div>
 
-        <div className="keypad">
+        <div className={`keypad ${preferences.compactKeypad ? "keypad-compact" : ""}`}>
           {buttons.map((button) => (
             <button
               className={`key ${button.className || ""}`}
               key={button.label}
               onClick={() => (button.action ? handleAction(button.action) : handleInput(button.value))}
+              onPointerDown={provideFeedback}
               type="button"
             >
               {button.label}
             </button>
           ))}
         </div>
+        <details className="settings">
+          <summary>Preferences</summary>
+          <div className="settings-panel">
+            <label>
+              <input
+                checked={preferences.autoClearAfterEquals}
+                onChange={(event) => updatePreference("autoClearAfterEquals", event.target.checked)}
+                type="checkbox"
+              />
+              <span><strong>Start fresh after equals</strong><small>Typing a new number replaces the previous result.</small></span>
+            </label>
+            <label>
+              <input
+                checked={preferences.compactKeypad}
+                onChange={(event) => updatePreference("compactKeypad", event.target.checked)}
+                type="checkbox"
+              />
+              <span><strong>Compact keypad</strong><small>Use shorter keys when you want more room on screen.</small></span>
+            </label>
+            <label>
+              <input
+                checked={preferences.tactileFeedback}
+                onChange={(event) => updatePreference("tactileFeedback", event.target.checked)}
+                type="checkbox"
+              />
+              <span><strong>Touch feedback</strong><small>Use a brief vibration when supported by your device.</small></span>
+            </label>
+            <button className="reset-preferences" onClick={resetPreferenceValues} type="button">
+              Reset preferences
+            </button>
+          </div>
+        </details>
         <p className="keyboard-hint">Use your keyboard · Enter to calculate · Esc to clear</p>
       </section>
 

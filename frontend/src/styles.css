@@ -138,6 +138,7 @@ h2 { font-size: 1.45rem; }
 .display-error output, .display-error .expression-preview { color: var(--color-text-error); }
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .key { min-height: 62px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); color: var(--color-text-control); background: var(--color-surface-control); cursor: pointer; font-size: 1.12rem; font-weight: 600; transition: transform var(--motion-fast) var(--motion-ease), background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease); }
+.keypad-compact .key { min-height: 48px; }
 .key:hover { border-color: var(--color-border-hover); background: var(--color-surface-control-hover); transform: translateY(-2px); }
 .key:focus-visible, .clear-history:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .key:active { transform: translateY(0) scale(.97); }
@@ -160,6 +161,16 @@ h2 { font-size: 1.45rem; }
 .empty-history { display: grid; place-items: center; min-height: 220px; padding: 20px; color: var(--color-text-muted); text-align: center; }
 .empty-icon { color: var(--color-icon-empty); font-size: 2rem; }
 .empty-history p { max-width: 160px; margin: 10px 0 0; font-size: .82rem; line-height: 1.5; }
+.settings { margin-top: 18px; border-top: 1px solid var(--color-border-control); color: var(--color-text-muted); font-size: .78rem; }
+.settings summary { padding: 14px 0 8px; color: var(--color-text-control-muted); cursor: pointer; font-weight: 700; }
+.settings summary:focus-visible, .reset-preferences:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.settings-panel { display: grid; gap: 12px; padding: 8px 0 2px; }
+.settings-panel label { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; cursor: pointer; }
+.settings-panel input { accent-color: var(--color-state-focus); margin: 3px 0 0; }
+.settings-panel strong, .settings-panel small { display: block; }
+.settings-panel strong { color: var(--color-text-control-muted); font-size: .76rem; }
+.settings-panel small { margin-top: 2px; font-size: .7rem; line-height: 1.35; }
+.reset-preferences { justify-self: start; padding: 5px 0; border: 0; color: var(--color-text-success-muted); background: transparent; cursor: pointer; font-size: .72rem; }
 
 @media (max-width: 760px) {
   .app-shell { grid-template-columns: minmax(280px, 452px); padding: 24px 14px; }
