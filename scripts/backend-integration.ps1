@@ -18,7 +18,7 @@ try {
         throw "The backend container did not publish port 8000."
     }
     $portNumber = ($port -split ":")[-1]
-    $uri = "http://127.0.0.1:$portNumber/"
+    $uri = "http://127.0.0.1:$portNumber/healthz"
     $ready = $false
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         try {
@@ -33,6 +33,10 @@ try {
     }
     if (-not $ready) {
         throw "The backend container did not become ready."
+    }
+
+    if ($health.Content -notmatch '"status"\s*:\s*"ok"') {
+        throw "The backend health check returned an unexpected response."
     }
 
     $body = @{ operation = "multiply"; a = 6; b = 7 } | ConvertTo-Json

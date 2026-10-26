@@ -17,6 +17,21 @@ The frontend calculates in the browser and does not depend on the backend.
 Expressions are parsed without dynamic code evaluation and support arithmetic
 operators, parentheses, decimals, and unary negatives.
 
+## Runtime monitoring and MQTT
+
+The backend exposes `/healthz` for liveness and `/readyz` for readiness. Both
+endpoints report whether MQTT is configured and currently connected. The
+calculator remains usable when MQTT is not configured or temporarily
+unavailable.
+
+Set `MQTT_HOST` to enable best-effort publication of
+`calculation.created` events. Optional settings are `MQTT_PORT` (default
+`1883`) and `MQTT_TOPIC` (default `calculator/events`). Events contain the
+operation, operands, and result; they never contain credentials or user
+identity. The publisher uses QoS 1 and logs delivery failures without failing
+the calculation request. For local development, use a private broker and
+environment variables rather than committing broker credentials.
+
 ## Validation
 
 Run the backend tests:
@@ -24,6 +39,13 @@ Run the backend tests:
 ```powershell
 cd backend
 python -m pytest -q
+```
+
+Check backend liveness while it is running:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8000/healthz
+Invoke-WebRequest http://127.0.0.1:8000/readyz
 ```
 
 Run the complete validation loop from the repository root:
