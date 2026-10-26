@@ -32,6 +32,17 @@ identity. The publisher uses QoS 1 and logs delivery failures without failing
 the calculation request. For local development, use a private broker and
 environment variables rather than committing broker credentials.
 
+Seed the shared project task queue with retained, actionable MQTT messages:
+
+```powershell
+.\scripts\mqtt-seed-tasks.ps1
+docker exec copilot-mqtt mosquitto_sub -h localhost -t "copilot/project/tasks/#" -C 5
+```
+
+Each task includes an ID, priority, status, and acceptance criteria so another
+session can subscribe, claim work, and publish progress under the same topic
+root.
+
 ## Validation
 
 Run the backend tests:
