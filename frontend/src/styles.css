@@ -126,6 +126,12 @@ h1, h2 { margin: 0; font-family: var(--font-display); letter-spacing: -.05em; li
 h1 { font-size: 2rem; }
 h2 { font-size: 1.45rem; }
 .status-dot { width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: var(--color-focus); box-shadow: 0 0 0 5px var(--color-canvas-glow-a), 0 0 18px var(--color-canvas-glow-b); }
+.status-message { display: flex; align-items: center; gap: 7px; min-height: 22px; margin: 18px 0 -12px; color: var(--color-text-muted); font-size: .73rem; }
+.status-message strong { color: var(--color-text-control-muted); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+.status-mark { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--color-state-success); }
+.status-loading .status-mark { background: var(--color-state-warning); }
+.status-offline .status-mark, .status-degraded .status-mark { background: var(--color-state-offline); }
+.status-error .status-mark { background: var(--color-state-error); }
 .display { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-height: 142px; margin: 28px 0 18px; padding: 23px; overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-display); background-image: linear-gradient(145deg, var(--color-surface-display), var(--color-surface-display-end)); box-shadow: inset 0 1px var(--color-text-primary), var(--elevation-display); }
 .display output { max-width: 100%; overflow: auto; color: var(--color-text-display); font-family: var(--font-display); font-size: var(--font-size-display); font-weight: 600; letter-spacing: -.06em; white-space: nowrap; scrollbar-width: none; }
 .expression-preview { min-height: 1.1em; color: var(--color-text-muted); font-size: .78rem; }
