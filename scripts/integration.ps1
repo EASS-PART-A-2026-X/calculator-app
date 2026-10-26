@@ -7,7 +7,10 @@ $containerName = "calculator-app-integration"
 Push-Location $projectRoot
 try {
     docker build --tag $imageName .
-    docker rm --force $containerName 2>$null
+    $existingContainer = docker ps --all --filter "name=^/$containerName$" --format "{{.Names}}"
+    if ($existingContainer -eq $containerName) {
+        docker rm --force $containerName | Out-Null
+    }
     docker run --detach --name $containerName --publish 127.0.0.1::80 $imageName | Out-Null
 
     $port = docker port $containerName 80/tcp
@@ -24,6 +27,9 @@ try {
     Write-Output "Integration check passed."
 }
 finally {
-    docker rm --force $containerName 2>$null
+    $existingContainer = docker ps --all --filter "name=^/$containerName$" --format "{{.Names}}"
+    if ($existingContainer -eq $containerName) {
+        docker rm --force $containerName | Out-Null
+    }
     Pop-Location
 }
