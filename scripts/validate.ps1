@@ -22,7 +22,7 @@ try {
     Pop-Location
 
     Push-Location backend
-    python -m pytest -q
+    uv run pytest -q
     if ($LASTEXITCODE -ne 0) {
         throw "Backend tests failed with exit code $LASTEXITCODE."
     }

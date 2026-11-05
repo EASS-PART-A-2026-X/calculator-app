@@ -2,6 +2,8 @@
 backend/.coverage
 backend/.pytest_cache/
 backend/__pycache__/
+backend/.venv/
+backend/data/
 backend/*.egg-info/
 frontend/dist/
 frontend/node_modules/

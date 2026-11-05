@@ -22,9 +22,9 @@ The frontend calculates entirely in the browser and does not need the backend.
 | Path | Purpose |
 | --- | --- |
 | `frontend/` | React UI, expression engine, unit tests (`src/*.test.js`), Playwright e2e tests (`e2e/`) |
-| `backend/` | FastAPI `/calculate`, `/healthz`, `/readyz`, with optional MQTT event publishing |
+| `backend/` | FastAPI CRUD API for saved calculations, persisted in SQLite (see [backend/README.md](backend/README.md)) |
 | `Dockerfile` | Production frontend image (nginx) |
-| `backend/Dockerfile` | Backend image (Uvicorn) |
+| `backend/Dockerfile` | Backend image (python-slim, uv, Uvicorn) |
 | `scripts/` | Validation and container smoke-test scripts |
 | `.github/workflows/ci.yml` | CI: frontend tests and build, backend tests, container smoke tests |
 
@@ -40,11 +40,11 @@ Backend (optional):
 
 ```powershell
 cd backend
-pip install fastapi paho-mqtt "uvicorn[standard]" httpx pytest
-uvicorn main:app --reload
+uv sync
+uv run uvicorn app.main:app --reload
 ```
 
-To publish `calculation.created` events, set `MQTT_HOST`. You can also set `MQTT_PORT` (default `1883`) and `MQTT_TOPIC` (default `calculator/events`). Publishing is best effort and never fails a request.
+See [backend/README.md](backend/README.md) for the API, validation rules and Docker usage.
 
 ## Test
 
@@ -58,7 +58,7 @@ npm run e2e
 
 # Backend
 cd backend
-python -m pytest -q
+uv run pytest
 
 # Everything, from the repository root
 .\scripts\validate.ps1

@@ -40,7 +40,7 @@ try {
     }
 
     $body = @{ operation = "multiply"; a = 6; b = 7 } | ConvertTo-Json
-    $result = Invoke-RestMethod -Uri "http://127.0.0.1:$portNumber/calculate" `
+    $result = Invoke-RestMethod -Uri "http://127.0.0.1:$portNumber/calculations" `
         -Method Post -ContentType "application/json" -Body $body
     if ($result.result -ne 42) {
         throw "Unexpected backend result: $($result.result)"

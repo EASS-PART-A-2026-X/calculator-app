@@ -1,0 +1,113 @@
+"""CALCULATO APP API: CRUD for saved calculations, persisted in SQLite."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from sqlmodel import Session, select
+
+from app.db import get_session, init_db, make_engine
+from app.models import (
+    Calculation,
+    CalculationCreate,
+    CalculationPublic,
+    CalculationUpdate,
+    calculate,
+    utc_now,
+)
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+router = APIRouter(prefix="/calculations", tags=["calculations"])
+
+
+def get_or_404(session: Session, calculation_id: int) -> Calculation:
+    calculation = session.get(Calculation, calculation_id)
+    if calculation is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Calculation not found")
+    return calculation
+
+
+@router.post("", response_model=CalculationPublic, status_code=status.HTTP_201_CREATED)
+def create_calculation(payload: CalculationCreate, session: SessionDep) -> Calculation:
+    calculation = Calculation(
+        **payload.model_dump(),
+        result=calculate(payload.operation, payload.a, payload.b),
+    )
+    session.add(calculation)
+    session.commit()
+    session.refresh(calculation)
+    return calculation
+
+
+@router.get("", response_model=list[CalculationPublic])
+def list_calculations(
+    session: SessionDep,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> list[Calculation]:
+    statement = select(Calculation).order_by(Calculation.id).offset(offset).limit(limit)
+    return list(session.exec(statement).all())
+
+
+@router.get("/{calculation_id}", response_model=CalculationPublic)
+def read_calculation(calculation_id: int, session: SessionDep) -> Calculation:
+    return get_or_404(session, calculation_id)
+
+
+@router.patch("/{calculation_id}", response_model=CalculationPublic)
+def update_calculation(calculation_id: int, payload: CalculationUpdate, session: SessionDep) -> Calculation:
+    calculation = get_or_404(session, calculation_id)
+    merged = {
+        "operation": calculation.operation,
+        "a": calculation.a,
+        "b": calculation.b,
+        **payload.model_dump(exclude_unset=True),
+    }
+    # Re-validate the combined record so an update cannot create e.g. a divide-by-zero.
+    try:
+        validated = CalculationCreate.model_validate(merged)
+    except ValidationError as error:
+        raise RequestValidationError(error.errors(include_url=False, include_context=False)) from error
+
+    for name, value in validated.model_dump().items():
+        setattr(calculation, name, value)
+    calculation.result = calculate(validated.operation, validated.a, validated.b)
+    calculation.updated_at = utc_now()
+    session.add(calculation)
+    session.commit()
+    session.refresh(calculation)
+    return calculation
+
+
+@router.delete("/{calculation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_calculation(calculation_id: int, session: SessionDep) -> Response:
+    session.delete(get_or_404(session, calculation_id))
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def create_app(database_url: str | None = None) -> FastAPI:
+    """Build the app. Tests pass their own database URL; production reads DATABASE_URL."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.engine = make_engine(database_url)
+        init_db(app.state.engine)
+        yield
+        app.state.engine.dispose()
+
+    app = FastAPI(title="CALCULATO APP API", version="1.0.0", lifespan=lifespan)
+    app.include_router(router)
+
+    @app.get("/healthz", tags=["health"])
+    def health_check() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
