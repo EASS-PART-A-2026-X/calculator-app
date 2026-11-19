@@ -4,7 +4,7 @@ import math
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field as PydanticField, field_validator, model_validator
 from sqlmodel import Field, SQLModel
 
 Operation = Literal["add", "subtract", "multiply", "divide"]
@@ -101,3 +101,20 @@ class CalculationPublic(BaseModel):
     result: float
     created_at: datetime
     updated_at: datetime
+
+
+class AIParseRequest(BaseModel):
+    """Body for POST /ai/parse: a sentence like "what is 15% of 80"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = PydanticField(min_length=1, max_length=500)
+
+
+class AIParseResponse(BaseModel):
+    """What the AI understood. The user can save it through the normal POST /calculations."""
+
+    operation: Operation
+    a: float
+    b: float
+    explanation: str

@@ -13,7 +13,7 @@ decisions and the human to-do list, then the detailed action log.
 | 3 | Playwright UI tests | DONE | see git log |  |
 | 4 | EX2 CI + docs (tag `ex2-complete`) | DONE | see git log |  |
 | 5 | ai-service (Pydantic AI) | DONE | see git log |  |
-| 6 | Backend ↔ AI integration | TODO | | |
+| 6 | Backend ↔ AI integration | DONE | see git log |  |
 | 7 | Frontend "Ask in words" | TODO | | |
 | 8 | Docker Compose | TODO | | |
 | 9 | Evals | TODO | | |
@@ -41,6 +41,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 - **Context:** an earlier commit removed e2e from CI; CLAUDE.md Phase 4 requires an `e2e` job.
 - **Chosen:** add the job as specified, with 1 retry on CI and the report uploaded on failure.
 - **Impact / follow-up:** first real run happens when you push; if it is flaky on GitHub runners, check the uploaded report.
+
+### D-04 · Phase 6 · "AI could not understand the text" is a 422, not a 503
+- **Context:** CLAUDE.md says any AI failure is 503, but "hello" is the user's input problem, not an outage.
+- **Chosen:** AI-service 422 is passed through as 422 (message kept); outages, timeouts, 429/504/5xx stay 503.
+- **Impact:** the Phase 7 UI shows the 422 message under the text box and reserves the "AI unavailable" text + Retry for 503.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -105,6 +110,12 @@ output (trimmed).
 - New `ai-service/`: FastAPI `GET /health`, `POST /parse`; `app/agent.py` (Pydantic AI `Agent`, `output_type=ParsedCalculation`, tool `calculate_tool`, model from `AI_MODEL`/`AI_BASE_URL`); `app/offline.py` (default offline `FunctionModel` rule parser that first calls the tool, then returns the structured answer); error mapping 422 / 429 / 504 (+ 502 for other provider errors). Optional extra `openai` for real providers (not installed by default, not exercised live: no key/network by design).
 - Pydantic AI 2.71 works on Python 3.14 with no workarounds.
 - Verify: `uv run pytest -q` → 29 passed (happy paths, unparseable, timeout → 504, 429/504/502 mapping, TestModel structured output, tool call, default offline model) · `docker build` ok · container with no env vars: `curl /parse {"text":"what is 15% of 80"}` → `{"operation":"multiply","a":0.15,"b":80.0,"explanation":"15% of 80 = 0.15 × 80 = 12"}`; "hello" → 422; `id -u` = 10001; health = healthy. Container and image removed.
+- Result: DONE
+
+### Phase 6 — Backend ↔ ai-service integration
+- New `backend/app/ai_client.py` (httpx sync client, `AI_SERVICE_URL` default `http://127.0.0.1:8001`, 5 s timeout, 1 retry with 0.2 s backoff on network errors and 500/502/503 only), `POST /ai/parse` in `main.py`, `AIParseRequest/Response` in `models.py`, `create_app(..., ai_client=)` for tests. httpx moved from dev to runtime dependencies (uv.lock updated).
+- Mapping: AI down / timeout / 429 / 504 / 5xx → **503** `AI assistant unavailable: …`. AI 422 (text not understood) → passed through as 422 with the AI's message (D-04). CRUD never touches the AI client.
+- Verify: `uv run pytest -q` → 45 passed (12 new in `tests/test_ai.py` with `httpx.MockTransport`: success, down, timeout, 429/504/500/502, retry-then-success, 5xx retried but 429 not, 422 passthrough, bad body, CRUD while AI down). Live check with real ai-service: `divide 144 by 12` → 200 structured; `hello` → 422; ai-service killed → 503, `GET /calculations` still 200.
 - Result: DONE
 
 ## 5. Final report
