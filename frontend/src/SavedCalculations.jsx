@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import AskAi from "./AskAi.jsx";
 import {
   createCalculation,
   deleteCalculation,
@@ -192,6 +193,8 @@ export default function SavedCalculations() {
   return (
     <section className="saved-panel" aria-labelledby="saved-title">
       <h2 id="saved-title">Saved calculations</h2>
+
+      <AskAi onSaved={load} />
 
       <form className="saved-form" onSubmit={submitCreate} noValidate>
         <Field id="new-a" label="First number" value={form.a} onChange={setField("a")} error={fieldErrors.a} disabled={busy} inputRef={firstInput} />

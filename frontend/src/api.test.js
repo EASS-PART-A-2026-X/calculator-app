@@ -6,6 +6,7 @@ import {
   deleteCalculation,
   getCalculation,
   listCalculations,
+  parseText,
   parseFieldErrors,
   updateCalculation,
 } from "./api.js";
@@ -116,4 +117,23 @@ test("parseFieldErrors keeps the first message per field and ignores bad input",
   assert.deepEqual(parseFieldErrors([{ loc: ["body"], msg: "Value error, cannot divide by zero" }]), { form: "cannot divide by zero" });
   assert.deepEqual(parseFieldErrors("nope"), {});
   assert.deepEqual(parseFieldErrors([{ loc: [], msg: "m" }]), { form: "m" });
+});
+
+test("parseText POSTs the sentence to /api/ai/parse", async () => {
+  const body = { operation: "add", a: 2, b: 3, explanation: "2 + 3 = 5" };
+  const f = fakeFetch(200, body);
+  assert.deepEqual(await parseText("add 2 and 3", f), body);
+  assert.equal(f.calls[0].url, "/api/ai/parse");
+  assert.equal(f.calls[0].options.method, "POST");
+  assert.deepEqual(JSON.parse(f.calls[0].options.body), { text: "add 2 and 3" });
+});
+
+test("AI 503 -> kind server with status 503 and the backend's message", async () => {
+  const f = fakeFetch(503, { detail: "AI assistant unavailable: down" });
+  await assert.rejects(parseText("x", f), (e) => e.kind === "server" && e.status === 503 && /unavailable/.test(e.message));
+});
+
+test("AI 422 with a string detail keeps the AI's message", async () => {
+  const f = fakeFetch(422, { detail: "I need exactly two numbers." });
+  await assert.rejects(parseText("hello", f), (e) => e.kind === "validation" && e.message === "I need exactly two numbers.");
 });

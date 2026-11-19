@@ -17,6 +17,14 @@ export default defineConfig({
   },
   webServer: [
     {
+      // Real ai-service (offline rule model, no key needed); the backend reaches it on :8001.
+      command: "uv run uvicorn app.main:app --host 127.0.0.1 --port 8001",
+      cwd: "../ai-service",
+      url: "http://127.0.0.1:8001/health",
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
       // Real backend on a temp database; ready when /health answers.
       command: "node e2e/start-backend.mjs",
       url: `http://127.0.0.1:${backendPort}/health`,

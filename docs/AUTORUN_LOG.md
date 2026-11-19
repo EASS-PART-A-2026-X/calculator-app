@@ -14,7 +14,7 @@ decisions and the human to-do list, then the detailed action log.
 | 4 | EX2 CI + docs (tag `ex2-complete`) | DONE | see git log |  |
 | 5 | ai-service (Pydantic AI) | DONE | see git log |  |
 | 6 | Backend ↔ AI integration | DONE | see git log |  |
-| 7 | Frontend "Ask in words" | TODO | | |
+| 7 | Frontend "Ask in words" | DONE | see git log |  |
 | 8 | Docker Compose | TODO | | |
 | 9 | Evals | TODO | | |
 | 10 | Full CI | TODO | | |
@@ -46,6 +46,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 - **Context:** CLAUDE.md says any AI failure is 503, but "hello" is the user's input problem, not an outage.
 - **Chosen:** AI-service 422 is passed through as 422 (message kept); outages, timeouts, 429/504/5xx stay 503.
 - **Impact:** the Phase 7 UI shows the 422 message under the text box and reserves the "AI unavailable" text + Retry for 503.
+
+### D-05 · Phase 7 · AskAi mounted inside SavedCalculations
+- **Context:** after saving an AI answer the saved list must refresh.
+- **Options:** A) mount both from `main.jsx` and sync with a window event B) render `AskAi` inside `SavedCalculations` and pass `onSaved={load}`
+- **Chosen:** B. **Why:** one prop instead of a global event; easier to explain. **Impact:** `main.jsx` is unchanged in this phase.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -116,6 +121,12 @@ output (trimmed).
 - New `backend/app/ai_client.py` (httpx sync client, `AI_SERVICE_URL` default `http://127.0.0.1:8001`, 5 s timeout, 1 retry with 0.2 s backoff on network errors and 500/502/503 only), `POST /ai/parse` in `main.py`, `AIParseRequest/Response` in `models.py`, `create_app(..., ai_client=)` for tests. httpx moved from dev to runtime dependencies (uv.lock updated).
 - Mapping: AI down / timeout / 429 / 504 / 5xx → **503** `AI assistant unavailable: …`. AI 422 (text not understood) → passed through as 422 with the AI's message (D-04). CRUD never touches the AI client.
 - Verify: `uv run pytest -q` → 45 passed (12 new in `tests/test_ai.py` with `httpx.MockTransport`: success, down, timeout, 429/504/500/502, retry-then-success, 5xx retried but 429 not, 422 passthrough, bad body, CRUD while AI down). Live check with real ai-service: `divide 144 by 12` → 200 structured; `hello` → 422; ai-service killed → 503, `GET /calculations` still 200.
+- Result: DONE
+
+### Phase 7 — Frontend "Ask in words"
+- `AskAi.jsx` (input → `/api/ai/parse` → `a op b` + explanation → Save via the normal create; 503 shows "AI assistant unavailable, you can still save calculations manually." with the typed text kept and Retry; AI 422 shows the AI's message without Retry), `api.js` (`parseText`, `ApiError.status`, string-detail 422s keep their message) + 3 tests, CSS. It is rendered inside `SavedCalculations` (`<AskAi onSaved={load} />`) so the list refreshes after saving; `main.jsx` needed no further change (D-05).
+- `playwright.config.js` now also starts the real ai-service on :8001. New `e2e/ask-ai.spec.js`: happy path through backend + ai-service, unreadable text, AI-down via `page.route` (+ manual save still works, then Retry succeeds).
+- Verify: `npm test` 41 pass · `npm run build` ok · `npm run e2e` 18 passed (desktop + mobile).
 - Result: DONE
 
 ## 5. Final report

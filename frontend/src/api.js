@@ -5,10 +5,11 @@ const TIMEOUT_MS = 8000;
 
 // kind: "network" | "validation" | "not_found" | "server"
 export class ApiError extends Error {
-  constructor(kind, message, fieldErrors = {}) {
+  constructor(kind, message, fieldErrors = {}, status = 0) {
     super(message);
     this.name = "ApiError";
     this.kind = kind;
+    this.status = status; // HTTP status, 0 when there was no response
     this.fieldErrors = fieldErrors; // { fieldName: "message" } for validation errors
   }
 }
@@ -33,11 +34,13 @@ async function errorFromResponse(response) {
     // body is not JSON; keep null
   }
   if (response.status === 422) {
-    return new ApiError("validation", "Some values are invalid.", parseFieldErrors(body?.detail));
+    // The AI endpoint sends a plain string detail ("I need exactly two numbers"); forms send detail[].
+    const message = typeof body?.detail === "string" ? body.detail : "Some values are invalid.";
+    return new ApiError("validation", message, parseFieldErrors(body?.detail), 422);
   }
-  if (response.status === 404) return new ApiError("not_found", "Not found.");
+  if (response.status === 404) return new ApiError("not_found", "Not found.", {}, 404);
   const detail = typeof body?.detail === "string" ? body.detail : `Server error (${response.status}).`;
-  return new ApiError("server", detail);
+  return new ApiError("server", detail, {}, response.status);
 }
 
 export async function request(path, options = {}, fetchImpl = globalThis.fetch) {
@@ -78,4 +81,9 @@ export function updateCalculation(id, changes, fetchImpl) {
 
 export function deleteCalculation(id, fetchImpl) {
   return request(`/calculations/${id}`, { method: "DELETE" }, fetchImpl);
+}
+
+// Ask the AI to read a sentence. Returns { operation, a, b, explanation }.
+export function parseText(text, fetchImpl) {
+  return request("/ai/parse", { method: "POST", body: JSON.stringify({ text }) }, fetchImpl);
 }

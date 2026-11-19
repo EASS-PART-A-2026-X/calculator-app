@@ -317,3 +317,12 @@ h2 { font-size: 1.45rem; }
 .saved-skeleton { height: 42px; border-radius: var(--radius-sm); background: var(--color-surface-control-muted); animation: saved-pulse 1.2s ease-in-out infinite; }
 @keyframes saved-pulse { 50% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .saved-skeleton { animation: none; } }
+
+/* ---- Ask in words ---- */
+.ask-ai { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border-subtle); }
+.ask-ai h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.05rem; }
+.ask-ai-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ask-ai-form .saved-field { flex: 1 1 260px; }
+.ask-ai-answer { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--color-surface-primary); display: grid; gap: 6px; justify-items: start; }
+.ask-ai-answer p { margin: 0; }
+.ask-ai-saved { margin: 10px 0 0; color: var(--color-text-subtle); }
