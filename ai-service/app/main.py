@@ -16,7 +16,7 @@ def create_app(agent: Agent | None = None, timeout_seconds: float | None = None)
     """Tests pass their own agent (TestModel / FunctionModel) and timeout."""
     app = FastAPI(title="CALCULATO AI service", version="1.0.0")
     the_agent = agent or build_agent()
-    timeout = timeout_seconds or float(os.environ.get("AI_TIMEOUT_SECONDS", "20"))
+    timeout = timeout_seconds or float(os.environ.get("AI_MODEL_TIMEOUT_SECONDS", "20"))
 
     @app.get("/health", tags=["health"])
     def health() -> dict[str, str]:

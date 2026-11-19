@@ -24,7 +24,7 @@ class AIClient:
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.base_url = base_url or os.getenv("AI_SERVICE_URL", "http://127.0.0.1:8001")
-        self.timeout = timeout or float(os.getenv("AI_TIMEOUT_SECONDS", "5"))
+        self.timeout = timeout or float(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "5"))
         self.retries = retries
         self.backoff = backoff
         self.transport = transport  # tests pass httpx.MockTransport here

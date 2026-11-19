@@ -9,7 +9,7 @@ Turns a sentence ("what is 15% of 80") into a structured calculation. Only the b
 | --- | --- |
 | 422 | the text is not a calculation (or the body is invalid) |
 | 429 | the model provider rate-limited us |
-| 504 | the model timed out (`AI_TIMEOUT_SECONDS`, default 20) |
+| 504 | the model timed out (`AI_MODEL_TIMEOUT_SECONDS`, default 20) |
 | 502 | any other model/provider failure |
 
 ## How it works

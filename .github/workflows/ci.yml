@@ -59,6 +59,8 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen
         working-directory: backend
+      - run: uv sync --frozen
+        working-directory: ai-service
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -97,8 +99,8 @@ jobs:
           }
           trap cleanup EXIT
           docker build --tag calculator-frontend-ci .
-          docker run --detach --name "$container" --publish 127.0.0.1::80 calculator-frontend-ci >/dev/null
-          port="$(docker port "$container" 80/tcp | sed 's/.*://')"
+          docker run --detach --name "$container" --publish 127.0.0.1::8080 calculator-frontend-ci >/dev/null
+          port="$(docker port "$container" 8080/tcp | sed 's/.*://')"
           curl --fail --retry-all-errors --retry 10 --retry-delay 1 "http://127.0.0.1:${port}/" | grep -q "Calculator"
       - name: Test backend container and API contract
         shell: bash

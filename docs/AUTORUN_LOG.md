@@ -15,7 +15,7 @@ decisions and the human to-do list, then the detailed action log.
 | 5 | ai-service (Pydantic AI) | DONE | see git log |  |
 | 6 | Backend ↔ AI integration | DONE | see git log |  |
 | 7 | Frontend "Ask in words" | DONE | see git log |  |
-| 8 | Docker Compose | TODO | | |
+| 8 | Docker Compose | DONE | see git log |  |
 | 9 | Evals | TODO | | |
 | 10 | Full CI | TODO | | |
 | 11 | Runbook + clean clone + report (tag `ex3-complete`) | TODO | | |
@@ -51,6 +51,15 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 - **Context:** after saving an AI answer the saved list must refresh.
 - **Options:** A) mount both from `main.jsx` and sync with a window event B) render `AskAi` inside `SavedCalculations` and pass `onSaved={load}`
 - **Chosen:** B. **Why:** one prop instead of a global event; easier to explain. **Impact:** `main.jsx` is unchanged in this phase.
+
+### D-06 · Phase 8 · Separate timeout variable names
+- **Context:** the ai-service (model timeout, 20 s) and the backend (HTTP timeout to the AI, 5 s) both used `AI_TIMEOUT_SECONDS`; one shared `.env` value would have changed both.
+- **Chosen:** `AI_MODEL_TIMEOUT_SECONDS` (ai-service) and `AI_REQUEST_TIMEOUT_SECONDS` (backend).
+- **Impact:** `.env.example`, `compose.yaml`, READMEs.
+
+### D-07 · Phase 8 · Network is a normal bridge, not `internal: true`
+- **Context:** CLAUDE.md asks for an "internal network". Docker does not publish host ports for networks marked `internal: true`, so 8501 would be unreachable.
+- **Chosen:** one user-defined bridge network `internal` (service-to-service by name); only frontend (8501) and backend (127.0.0.1:8000) publish ports; ai-service publishes none.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -127,6 +136,12 @@ output (trimmed).
 - `AskAi.jsx` (input → `/api/ai/parse` → `a op b` + explanation → Save via the normal create; 503 shows "AI assistant unavailable, you can still save calculations manually." with the typed text kept and Retry; AI 422 shows the AI's message without Retry), `api.js` (`parseText`, `ApiError.status`, string-detail 422s keep their message) + 3 tests, CSS. It is rendered inside `SavedCalculations` (`<AskAi onSaved={load} />`) so the list refreshes after saving; `main.jsx` needed no further change (D-05).
 - `playwright.config.js` now also starts the real ai-service on :8001. New `e2e/ask-ai.spec.js`: happy path through backend + ai-service, unreadable text, AI-down via `page.route` (+ manual save still works, then Retry succeeds).
 - Verify: `npm test` 41 pass · `npm run build` ok · `npm run e2e` 18 passed (desktop + mobile).
+- Result: DONE
+
+### Phase 8 — Docker Compose
+- New `compose.yaml` (3 services: `frontend` host 8501 → nginx-unprivileged :8080, `backend` 127.0.0.1:8000, `ai-service` no host port; user-defined network `internal`, named volume `calculato-data`, healthchecks on all three, `depends_on: service_healthy` frontend → backend → ai-service), `frontend/nginx.conf` (SPA fallback, `/api/` → `backend:8000` with the prefix stripped, resolved per request so the image also starts standalone, `sw.js` no-cache), `.env.example`, `.dockerignore`, root `Dockerfile` switched to `nginxinc/nginx-unprivileged:alpine` (port 80 → 8080; CI and `scripts/integration.ps1` updated), `.gitignore` gets `.env` and `*.db`.
+- Env var rename to avoid a clash: ai-service `AI_MODEL_TIMEOUT_SECONDS`, backend `AI_REQUEST_TIMEOUT_SECONDS` (D-06). CI `e2e` job now also runs `uv sync` in `ai-service/`.
+- Verify (run with project name `autorun-calculato`, no `.env`): `docker compose up --build --wait` → all 3 healthy (~38 s) · `curl localhost:8501` serves the UI, deep link falls back to index.html (200) · `/api/health` → `{"status":"ok"}` · POST/PATCH/GET via `:8501/api` ok · `/api/ai/parse` "divide 144 by 12" → structured answer · `id -u`: frontend 101, backend 10001, ai-service 10001 (all non-root) · `docker compose stop ai-service` → `/api/ai/parse` 503 `AI assistant unavailable: …`, POST still 201, list 200 · `down` then `up` → items 1 and 2 still there · `down -v --rmi local`; 0 autorun containers, volumes and images left. Standalone frontend image (no backend) also serves 200.
 - Result: DONE
 
 ## 5. Final report
