@@ -18,7 +18,7 @@ decisions and the human to-do list, then the detailed action log.
 | 8 | Docker Compose | DONE | see git log |  |
 | 9 | Evals | DONE | see git log |  |
 | 10 | Full CI | DONE | see git log |  |
-| 11 | Runbook + clean clone + report (tag `ex3-complete`) | TODO | | |
+| 11 | Runbook + clean clone + report (tag `ex3-complete`) | DONE | see git log | |
 
 Status values: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `PARTIAL` (done, with a logged gap)
 
@@ -79,6 +79,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 Things only the owner can do, or course requirements that couldn't be fully met.
 
 - [ ] Review branch `autorun/ex2-ex3`, then push it and open a PR so GitHub Actions runs.
+- [ ] **First real CI run.** The new `e2e` and `compose-integration` jobs have only been run locally (Windows, Docker Desktop). If a job fails on GitHub, check the uploaded `playwright-report` or the `docker compose logs` step.
+- [ ] `CLAUDE.md` and `calculator-app.code-workspace` are untracked and were deliberately not committed. Commit `CLAUDE.md` yourself if you want the plan in the repo.
+- [ ] Real AI model (optional): never exercised live (no key, by design). `AI_MODEL` / `AI_BASE_URL` code paths in `ai-service/app/agent.py` are untested against a real provider; they also need the `openai` extra installed in the image.
+- [ ] Docker Desktop was stopped when the run began, so it was started from `C:\Program Files\Docker\Docker`; it is still running.
+- [ ] Branch is local only; tags `ex2-complete` (after phase 4) and `ex3-complete` are local. Nothing was pushed.
 
 ## 4. Action log
 Append-only, newest at the bottom. For each phase: steps taken, files changed, and verification
@@ -161,6 +166,34 @@ output (trimmed).
 - Not run: the workflow itself on GitHub (no pushing allowed); `yaml-lint` via `npx --yes` was skipped, a Python YAML load was used instead (the sandbox denied the package download).
 - Result: DONE
 
+### Phase 11 — Runbook, clean-clone check, final report
+- README: architecture diagram (mermaid), Runbook (clone, `docker compose up --build --wait`, open :8501, no keys), troubleshooting table, how to test and run evals, EX3 requirements → evidence table, updated AI-Use Note and check counts. `scripts/validate.ps1` now also runs the ai-service tests.
+- Clean-clone rehearsal: `git clone --branch autorun/ex2-ex3` into a temp dir (no `.env`), project `autorun-clone`, `docker compose up --build --wait` → all 3 healthy; the same smoke steps CI runs (UI, `/api/health`, CRUD create/patch/get, AI parse, `stop ai-service` → `/api/ai/parse` 503 and CRUD still works, delete) exited 0; `docker compose down -v --rmi local`; temp dir deleted; 0 autorun containers, volumes, images, networks left.
+- Result: DONE
+
 ## 5. Final report
-_Filled in at the end: what was delivered, the requirement → evidence table, known gaps,
-and how to demo in one minute._
+
+**Delivered:** all 12 phases DONE, 0 BLOCKED. Branch `autorun/ex2-ex3`, tags `ex2-complete` (phase 4) and `ex3-complete` (phase 11), one commit per phase (plus a README commit inside phase 11). Nothing pushed, `main` untouched.
+
+**Test counts (all run locally at the end):** backend 45 · ai-service 29 · frontend unit 41 · Playwright e2e 18 (desktop + mobile) · ruff clean in both Python projects · evals 26/28 = 92.9% (offline model) · Compose smoke script exit 0 on both the working tree and a clean clone.
+
+| Requirement | Evidence |
+| --- | --- |
+| EX1 gaps: `/health`, Python 3.14, multi-stage Dockerfile, volume persistence | phase 0; volume scenario verified in Docker |
+| EX2: API client, error kinds, timeout, same-origin `/api` | `frontend/src/api.js`, `api.test.js` (15 tests), Vite + nginx proxy |
+| EX2: CRUD UI with Loading / Empty / Error states, per-field 422, draft kept | `SavedCalculations.jsx`, `savedDraft.js`, e2e `saved-calculations.spec.js` |
+| EX3: Pydantic AI agent, tool, structured output, offline default | `ai-service/` (29 tests), no key needed |
+| EX3: backend → ai-service with timeout/retry, 503 mapping, CRUD independent | `backend/app/ai_client.py`, `tests/test_ai.py` (12 tests) |
+| EX3: "Ask in words" UI incl. AI-down behaviour | `AskAi.jsx`, e2e `ask-ai.spec.js` |
+| EX3: 3 containers, non-root, healthchecks, volume, no secrets | `compose.yaml`; uids 101 / 10001 / 10001; verified with `docker compose up --build --wait` |
+| EX3: evals with real numbers | `evals/results.md` |
+| EX3: CI for the full product | `.github/workflows/ci.yml` (6 jobs; not yet run on GitHub) |
+
+**Known gaps and deviations:** see Decisions D-01 to D-08 and "Needs human" above. In short: the AI 422 is passed through instead of becoming a 503 (D-04); the Compose network is not `internal: true` because that blocks published ports (D-07); the offline model does not understand number words or "half of" (visible in the evals); the CI e2e job was removed by an earlier commit and is restored here (D-03); the optional real-model path is untested.
+
+**One-minute demo:**
+1. `docker compose up --build --wait`, open http://localhost:8501.
+2. In "Ask in words" type `what is 15% of 80`, press Ask: `0.15 × 80`, explanation `= 12`. Press Save: the row appears in Saved calculations.
+3. Edit it (change the second number), delete it with the inline confirmation.
+4. `docker compose stop ai-service`: ask again, see "AI assistant unavailable, you can still save calculations manually", your text is kept; save a calculation manually, it still works.
+5. `docker compose down`, `docker compose up --wait`: the data is still there. `docker compose down -v` wipes it.
