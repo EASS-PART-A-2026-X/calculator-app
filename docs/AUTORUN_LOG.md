@@ -16,7 +16,7 @@ decisions and the human to-do list, then the detailed action log.
 | 6 | Backend ↔ AI integration | DONE | see git log |  |
 | 7 | Frontend "Ask in words" | DONE | see git log |  |
 | 8 | Docker Compose | DONE | see git log |  |
-| 9 | Evals | TODO | | |
+| 9 | Evals | DONE | see git log |  |
 | 10 | Full CI | TODO | | |
 | 11 | Runbook + clean clone + report (tag `ex3-complete`) | TODO | | |
 
@@ -60,6 +60,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 ### D-07 · Phase 8 · Network is a normal bridge, not `internal: true`
 - **Context:** CLAUDE.md asks for an "internal network". Docker does not publish host ports for networks marked `internal: true`, so 8501 would be unreachable.
 - **Chosen:** one user-defined bridge network `internal` (service-to-service by name); only frontend (8501) and backend (127.0.0.1:8000) publish ports; ai-service publishes none.
+
+### D-08 · Phase 9 · Evals run from `ai-service/`
+- **Context:** the repo root has no Python project, so `uv run python evals/run_evals.py` there cannot import Pydantic AI.
+- **Options:** A) add a root `pyproject.toml` B) run the script inside the ai-service environment
+- **Chosen:** B (`cd ai-service; uv run python ../evals/run_evals.py`). **Why:** no new project to maintain; the script adds `ai-service` to `sys.path`.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -142,6 +147,12 @@ output (trimmed).
 - New `compose.yaml` (3 services: `frontend` host 8501 → nginx-unprivileged :8080, `backend` 127.0.0.1:8000, `ai-service` no host port; user-defined network `internal`, named volume `calculato-data`, healthchecks on all three, `depends_on: service_healthy` frontend → backend → ai-service), `frontend/nginx.conf` (SPA fallback, `/api/` → `backend:8000` with the prefix stripped, resolved per request so the image also starts standalone, `sw.js` no-cache), `.env.example`, `.dockerignore`, root `Dockerfile` switched to `nginxinc/nginx-unprivileged:alpine` (port 80 → 8080; CI and `scripts/integration.ps1` updated), `.gitignore` gets `.env` and `*.db`.
 - Env var rename to avoid a clash: ai-service `AI_MODEL_TIMEOUT_SECONDS`, backend `AI_REQUEST_TIMEOUT_SECONDS` (D-06). CI `e2e` job now also runs `uv sync` in `ai-service/`.
 - Verify (run with project name `autorun-calculato`, no `.env`): `docker compose up --build --wait` → all 3 healthy (~38 s) · `curl localhost:8501` serves the UI, deep link falls back to index.html (200) · `/api/health` → `{"status":"ok"}` · POST/PATCH/GET via `:8501/api` ok · `/api/ai/parse` "divide 144 by 12" → structured answer · `id -u`: frontend 101, backend 10001, ai-service 10001 (all non-root) · `docker compose stop ai-service` → `/api/ai/parse` 503 `AI assistant unavailable: …`, POST still 201, list 200 · `down` then `up` → items 1 and 2 still there · `down -v --rmi local`; 0 autorun containers, volumes and images left. Standalone frontend image (no backend) also serves 200.
+- Result: DONE
+
+### Phase 9 — Evals
+- New `evals/dataset.jsonl` (28 cases: basic, percent, symbols, tricky, hard, invalid; invalid cases expect a refusal), `evals/run_evals.py` (runs the real agent with the model from the environment, per-case PASS/FAIL, accuracy per category, latency, writes `results.md`), `evals/README.md`, generated `evals/results.md`.
+- Run command: `cd ai-service; uv run python ../evals/run_evals.py` (needs the ai-service environment; the plan's bare `uv run python evals/run_evals.py` has no Pydantic AI installed at the repo root, D-08).
+- Verify: script ran and wrote results. **Accuracy 26/28 = 92.9%** with the offline model. The two failures are the deliberate "hard" cases: `half of 10` and `what is fifteen plus five` (refused as unparseable). All 4 invalid cases were correctly refused.
 - Result: DONE
 
 ## 5. Final report

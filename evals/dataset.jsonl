@@ -1,0 +1,28 @@
+{"id": 1, "category": "basic", "text": "add 2 and 3", "expected": {"operation": "add", "a": 2, "b": 3}}
+{"id": 2, "category": "basic", "text": "what is 7 plus 5", "expected": {"operation": "add", "a": 7, "b": 5}}
+{"id": 3, "category": "basic", "text": "10 minus 4", "expected": {"operation": "subtract", "a": 10, "b": 4}}
+{"id": 4, "category": "basic", "text": "subtract 3 from 10", "expected": {"operation": "subtract", "a": 10, "b": 3}}
+{"id": 5, "category": "basic", "text": "6 times 7", "expected": {"operation": "multiply", "a": 6, "b": 7}}
+{"id": 6, "category": "basic", "text": "multiply 2.5 by 4", "expected": {"operation": "multiply", "a": 2.5, "b": 4}}
+{"id": 7, "category": "basic", "text": "divide 144 by 12", "expected": {"operation": "divide", "a": 144, "b": 12}}
+{"id": 8, "category": "basic", "text": "100 divided by 8", "expected": {"operation": "divide", "a": 100, "b": 8}}
+{"id": 9, "category": "percent", "text": "what is 15% of 80", "expected": {"operation": "multiply", "a": 0.15, "b": 80}}
+{"id": 10, "category": "percent", "text": "What is 20 percent of 50?", "expected": {"operation": "multiply", "a": 0.2, "b": 50}}
+{"id": 11, "category": "symbols", "text": "12 * 3", "expected": {"operation": "multiply", "a": 12, "b": 3}}
+{"id": 12, "category": "symbols", "text": "9 / 3", "expected": {"operation": "divide", "a": 9, "b": 3}}
+{"id": 13, "category": "symbols", "text": "5-3", "expected": {"operation": "subtract", "a": 5, "b": 3}}
+{"id": 14, "category": "symbols", "text": "2.5 + 0.5", "expected": {"operation": "add", "a": 2.5, "b": 0.5}}
+{"id": 15, "category": "symbols", "text": "7 x 8", "expected": {"operation": "multiply", "a": 7, "b": 8}}
+{"id": 16, "category": "tricky", "text": "-5 plus 3", "expected": {"operation": "add", "a": -5, "b": 3}}
+{"id": 17, "category": "tricky", "text": "add 1,000 and 2,500", "expected": {"operation": "add", "a": 1000, "b": 2500}}
+{"id": 18, "category": "tricky", "text": "subtract 2 from -8", "expected": {"operation": "subtract", "a": -8, "b": 2}}
+{"id": 19, "category": "tricky", "text": "divide 1 by 4", "expected": {"operation": "divide", "a": 1, "b": 4}}
+{"id": 20, "category": "tricky", "text": "10 less 3", "expected": {"operation": "subtract", "a": 10, "b": 3}}
+{"id": 21, "category": "tricky", "text": "sum of 4 and 9", "expected": {"operation": "add", "a": 4, "b": 9}}
+{"id": 22, "category": "tricky", "text": "how much is 3 multiplied by 5", "expected": {"operation": "multiply", "a": 3, "b": 5}}
+{"id": 23, "category": "hard", "text": "half of 10", "expected": {"operation": "multiply", "a": 0.5, "b": 10}}
+{"id": 24, "category": "hard", "text": "what is fifteen plus five", "expected": {"operation": "add", "a": 15, "b": 5}}
+{"id": 25, "category": "invalid", "text": "hello there", "expected": null}
+{"id": 26, "category": "invalid", "text": "divide 5 by 0", "expected": null}
+{"id": 27, "category": "invalid", "text": "add 5", "expected": null}
+{"id": 28, "category": "invalid", "text": "5 + 3 - 2", "expected": null}
