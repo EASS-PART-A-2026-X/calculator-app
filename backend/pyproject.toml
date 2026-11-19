@@ -2,7 +2,7 @@
 name = "calculato-backend"
 version = "1.0.0"
 description = "CALCULATO APP backend: persistent calculation history CRUD API"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.115.0",
     "sqlmodel>=0.0.22",

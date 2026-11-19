@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           enable-cache: true
       - run: uv sync --frozen
       - name: Run backend tests
@@ -78,7 +78,7 @@ jobs:
           docker build --tag calculator-backend-ci --file backend/Dockerfile backend
           docker run --detach --name "$container" --publish 127.0.0.1::8000 calculator-backend-ci >/dev/null
           port="$(docker port "$container" 8000/tcp | sed 's/.*://')"
-          curl --fail --retry-all-errors --retry 20 --retry-delay 1 "http://127.0.0.1:${port}/healthz" | grep -q '"status":"ok"'
+          curl --fail --retry-all-errors --retry 20 --retry-delay 1 "http://127.0.0.1:${port}/health" | grep -q '"status":"ok"'
           curl --fail --request POST --header "Content-Type: application/json" \
             --data '{"operation":"multiply","a":6,"b":7}' \
             "http://127.0.0.1:${port}/calculations" | grep -q '"result":42.0'

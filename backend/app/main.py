@@ -103,7 +103,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app = FastAPI(title="CALCULATO APP API", version="1.0.0", lifespan=lifespan)
     app.include_router(router)
 
-    @app.get("/healthz", tags=["health"])
+    @app.get("/health", tags=["health"])
+    @app.get("/healthz", tags=["health"], include_in_schema=False)
     def health_check() -> dict[str, str]:
         return {"status": "ok"}
 

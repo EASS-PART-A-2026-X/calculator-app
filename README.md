@@ -99,7 +99,7 @@ The app was first built by two GitHub Copilot CLI agents (A and B) working in tu
 
 **Checks performed**
 - Frontend: 20 unit tests (`npm test`), a production build, and 6 Playwright e2e tests on desktop and mobile (`npm run e2e`), all passing.
-- Backend: 6 pytest tests, all passing.
+- Backend: 33 pytest tests, all passing (`cd backend; uv run pytest -q`).
 - GitHub Actions CI is green on `main`.
 - `git status` is clean and local `main` matches `origin/main`.
 - The git log and issue list were reviewed by hand, and 0 issues remain open.
