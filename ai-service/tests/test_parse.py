@@ -1,0 +1,110 @@
+"""Tests never call a real LLM: only the offline FunctionModel, TestModel and FunctionModel stand-ins."""
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic_ai import Agent
+from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.test import TestModel
+
+from app.agent import build_agent, model_from_env
+from app.main import create_app
+from app.schemas import ParsedCalculation
+
+
+@pytest.fixture
+def client():
+    return TestClient(create_app())  # default = offline rule model
+
+
+def parse(client, text):
+    return client.post("/parse", json={"text": text})
+
+
+def test_health(client):
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    ("text", "operation", "a", "b"),
+    [
+        ("add 2 and 3", "add", 2, 3),
+        ("what is 7 plus 5", "add", 7, 5),
+        ("10 minus 4", "subtract", 10, 4),
+        ("subtract 3 from 10", "subtract", 10, 3),
+        ("6 times 7", "multiply", 6, 7),
+        ("multiply 2.5 by 4", "multiply", 2.5, 4),
+        ("divide 144 by 12", "divide", 144, 12),
+        ("100 divided by 8", "divide", 100, 8),
+        ("what is 15% of 80", "multiply", 0.15, 80),
+        ("12 * 3", "multiply", 12, 3),
+        ("9 / 3", "divide", 9, 3),
+        ("5-3", "subtract", 5, 3),
+        ("-5 plus 3", "add", -5, 3),
+        ("add 1,000 and 2,500", "add", 1000, 2500),
+    ],
+)
+def test_offline_parser_happy_paths(client, text, operation, a, b):
+    response = parse(client, text)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["operation"], body["a"], body["b"]) == (operation, pytest.approx(a), pytest.approx(b))
+    assert body["explanation"]
+
+
+def test_explanation_shows_the_checked_result(client):
+    assert parse(client, "divide 144 by 12").json()["explanation"] == "144 ÷ 12 = 12"
+    assert parse(client, "15% of 80").json()["explanation"] == "15% of 80 = 0.15 × 80 = 12"
+
+
+@pytest.mark.parametrize("text", ["hello there", "add 5", "1 2 3 plus", "divide 5 by 0", "banana"])
+def test_unparseable_text_is_422(client, text):
+    response = parse(client, text)
+    assert response.status_code == 422
+    assert response.json()["detail"]
+
+
+def test_empty_text_is_422(client):
+    assert client.post("/parse", json={"text": ""}).status_code == 422
+
+
+def test_testmodel_agent_returns_structured_output():
+    output = {"operation": "multiply", "a": 3, "b": 4, "explanation": "3 × 4 = 12"}
+    agent = Agent(TestModel(custom_output_args=output), output_type=ParsedCalculation)
+    response = parse(TestClient(create_app(agent=agent)), "anything")
+    assert response.status_code == 200
+    assert response.json() == {"operation": "multiply", "a": 3.0, "b": 4.0, "explanation": "3 × 4 = 12"}
+
+
+def test_agent_calls_the_calculate_tool():
+    output = {"operation": "add", "a": 1, "b": 2, "explanation": "x"}
+    agent = build_agent(TestModel(call_tools=["calculate_tool"], custom_output_args=output))
+    result = agent.run_sync("add 1 and 2")
+    assert result.output.operation == "add"
+    calls = [p.tool_name for m in result.all_messages() for p in m.parts if p.part_kind == "tool-call"]
+    assert "calculate_tool" in calls
+
+
+def test_model_timeout_maps_to_504():
+    def slow(messages, info):
+        time.sleep(0.5)
+
+    agent = Agent(FunctionModel(slow), output_type=ParsedCalculation)
+    client = TestClient(create_app(agent=agent, timeout_seconds=0.05))
+    assert parse(client, "add 1 and 2").status_code == 504
+
+
+@pytest.mark.parametrize(("upstream", "expected"), [(429, 429), (504, 504), (500, 502)])
+def test_provider_errors_map_to_http_codes(upstream, expected):
+    def failing(messages, info):
+        raise ModelHTTPError(status_code=upstream, model_name="fake")
+
+    agent = Agent(FunctionModel(failing), output_type=ParsedCalculation)
+    assert parse(TestClient(create_app(agent=agent)), "add 1 and 2").status_code == expected
+
+
+def test_default_model_is_offline_without_env(monkeypatch):
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    assert model_from_env().model_name == "offline-rules"

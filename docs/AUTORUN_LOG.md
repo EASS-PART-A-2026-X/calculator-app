@@ -12,7 +12,7 @@ decisions and the human to-do list, then the detailed action log.
 | 2 | Saved calculations panel | DONE | see git log |  |
 | 3 | Playwright UI tests | DONE | see git log |  |
 | 4 | EX2 CI + docs (tag `ex2-complete`) | DONE | see git log |  |
-| 5 | ai-service (Pydantic AI) | TODO | | |
+| 5 | ai-service (Pydantic AI) | DONE | see git log |  |
 | 6 | Backend ↔ AI integration | TODO | | |
 | 7 | Frontend "Ask in words" | TODO | | |
 | 8 | Docker Compose | TODO | | |
@@ -99,6 +99,12 @@ output (trimmed).
 - `.github/workflows/ci.yml`: new `e2e` job (uv + Python 3.14, Node 22, `playwright install --with-deps chromium`, `npm run e2e`, uploads `playwright-report` on failure). README: EX2 section with run instructions, criteria → implementation/test table, one-minute demo.
 - Note: commit b8bea3b had dropped browser e2e from CI (it was flaky in the smoke setup). The plan requires it back, so it is restored in its own job; see D-03.
 - Verify: YAML loads (jobs: frontend, backend, e2e, container-integration) · backend `33 passed` · frontend `npm test` 38 pass · `npm run e2e` 12 passed. Tag `ex2-complete` created.
+- Result: DONE
+
+### Phase 5 — ai-service (Pydantic AI)
+- New `ai-service/`: FastAPI `GET /health`, `POST /parse`; `app/agent.py` (Pydantic AI `Agent`, `output_type=ParsedCalculation`, tool `calculate_tool`, model from `AI_MODEL`/`AI_BASE_URL`); `app/offline.py` (default offline `FunctionModel` rule parser that first calls the tool, then returns the structured answer); error mapping 422 / 429 / 504 (+ 502 for other provider errors). Optional extra `openai` for real providers (not installed by default, not exercised live: no key/network by design).
+- Pydantic AI 2.71 works on Python 3.14 with no workarounds.
+- Verify: `uv run pytest -q` → 29 passed (happy paths, unparseable, timeout → 504, 429/504/502 mapping, TestModel structured output, tool call, default offline model) · `docker build` ok · container with no env vars: `curl /parse {"text":"what is 15% of 80"}` → `{"operation":"multiply","a":0.15,"b":80.0,"explanation":"15% of 80 = 0.15 × 80 = 12"}`; "hello" → 422; `id -u` = 10001; health = healthy. Container and image removed.
 - Result: DONE
 
 ## 5. Final report
