@@ -17,7 +17,7 @@ decisions and the human to-do list, then the detailed action log.
 | 7 | Frontend "Ask in words" | DONE | see git log |  |
 | 8 | Docker Compose | DONE | see git log |  |
 | 9 | Evals | DONE | see git log |  |
-| 10 | Full CI | TODO | | |
+| 10 | Full CI | DONE | see git log |  |
 | 11 | Runbook + clean clone + report (tag `ex3-complete`) | TODO | | |
 
 Status values: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `PARTIAL` (done, with a logged gap)
@@ -153,6 +153,12 @@ output (trimmed).
 - New `evals/dataset.jsonl` (28 cases: basic, percent, symbols, tricky, hard, invalid; invalid cases expect a refusal), `evals/run_evals.py` (runs the real agent with the model from the environment, per-case PASS/FAIL, accuracy per category, latency, writes `results.md`), `evals/README.md`, generated `evals/results.md`.
 - Run command: `cd ai-service; uv run python ../evals/run_evals.py` (needs the ai-service environment; the plan's bare `uv run python evals/run_evals.py` has no Pydantic AI installed at the repo root, D-08).
 - Verify: script ran and wrote results. **Accuracy 26/28 = 92.9%** with the offline model. The two failures are the deliberate "hard" cases: `half of 10` and `what is fifteen plus five` (refused as unparseable). All 4 invalid cases were correctly refused.
+- Result: DONE
+
+### Phase 10 — CI for the full product
+- `ruff` (`E,F,I,UP,B`, line length 120) added to the dev group of `backend` and `ai-service`; 6 auto-fixes applied in backend (quoted self-type annotations, import order). `.github/workflows/ci.yml` rewritten: jobs `lint` (matrix backend/ai-service: `ruff check` + `ruff format --check`), `frontend`, `backend`, `ai-service` (pytest + offline evals run), `e2e` (all 3 services, uploads report on failure), `compose-integration` (replaces the old per-image smoke job: `docker compose up --build --wait`, UI, `/api/health`, CRUD, AI parse, AI stopped → 503 with CRUD still working, `down -v` in an `if: always()` step, logs on failure). Triggers: push (all branches) + pull_request; `permissions: contents: read`.
+- Verify: YAML loads, jobs = lint, frontend, backend, ai-service, e2e, compose-integration; triggers push + pull_request. Locally ran the same commands: backend and ai-service `uv sync --frozen`, `ruff check`, `ruff format --check`, `pytest` (45 and 29 passed) · evals 26/28 · frontend `npm test` 41 pass, `npm run build` ok, `npm run e2e` 18 passed · the compose smoke step extracted from the workflow and run verbatim against a local stack (project `autorun-calculato`) exited 0, then `down -v --rmi local`.
+- Not run: the workflow itself on GitHub (no pushing allowed); `yaml-lint` via `npx --yes` was skipped, a Python YAML load was used instead (the sandbox denied the package download).
 - Result: DONE
 
 ## 5. Final report
