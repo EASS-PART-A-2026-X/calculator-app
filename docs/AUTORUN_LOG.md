@@ -10,7 +10,7 @@ decisions and the human to-do list, then the detailed action log.
 | 0 | Close EX1 gaps | DONE | see git log | Docker Desktop had to be started manually |
 | 1 | API client module | DONE | see git log |  |
 | 2 | Saved calculations panel | DONE | see git log |  |
-| 3 | Playwright UI tests | TODO | | |
+| 3 | Playwright UI tests | DONE | see git log |  |
 | 4 | EX2 CI + docs (tag `ex2-complete`) | TODO | | |
 | 5 | ai-service (Pydantic AI) | TODO | | |
 | 6 | Backend ↔ AI integration | TODO | | |
@@ -31,6 +31,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 - **Chosen:** C (key `form` shown at `b`), without touching the backend.
 - **Why:** the only cross-field rule is about `b`; keeps EX1 API unchanged.
 - **Impact / follow-up:** `api.js` `parseFieldErrors`, `SavedCalculations.jsx`.
+
+### D-02 · Phase 3 · e2e runs serially
+- **Context:** e2e tests share one backend database and the CRUD test must end in the empty state.
+- **Options:** A) a database per worker B) `workers: 1`, each test cleans up after itself
+- **Chosen:** B. **Why:** simplest to explain; the suite takes ~27s anyway. **Impact:** `playwright.config.js`.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -76,6 +81,13 @@ output (trimmed).
 - Added `SavedCalculations.jsx` (list, skeleton loading, empty state, per-kind errors with `role="alert"` + Retry, create form with per-field 422 errors, PATCH with changed fields only, inline delete confirm, 404 handled by removing the row), `savedDraft.js` (+6 tests; sessionStorage draft cleared only after a successful save), CSS, and a 2-line mount in `main.jsx`.
 - Found while verifying: the backend's divide-by-zero 422 has `loc: ["body"]` (model-level validator). `parseFieldErrors` maps it to key `form`, strips "Value error, ", and the UI shows it under the second number (D-01).
 - Verify: `npm test` → 38 pass, 0 fail · `npm run build` ok · scripted headless-browser run against the real backend (Vite dev + uvicorn, temp DB): empty state ok; divide-by-zero 422 shown at field; create `10 ÷ 4 = 2.5`; edit b→5 gives `10 ÷ 5 = 2`; delete returns to empty; with all `/api` calls aborted: "server unreachable" alert + Retry, form kept 7 and 3; after unroute, Retry saves. Throwaway script, servers and temp DB removed.
+- Result: DONE
+
+### Phase 3 — Playwright UI tests
+- `playwright.config.js` now starts the real backend (`e2e/start-backend.mjs`: fresh temp SQLite, uvicorn on :8010, waits on `/health`) and `vite preview` (build first, `API_PROXY_TARGET` → backend). `workers: 1` because all tests share one database (D-02).
+- New `e2e/saved-calculations.spec.js`: full CRUD ending in the empty state (incl. 422 at field, reload persistence); abort `**/api/**` → alert + Retry, form values kept → unroute → Retry saves; list-load failure + Retry.
+- Existing calculator tests: `listitem` locator scoped to `.history-list li` (the new panel adds list items).
+- Verify: `npm run e2e` → 12 passed (desktop + mobile, 3 calculator + 3 saved each). No leftover listeners on :8010/:4173.
 - Result: DONE
 
 ## 5. Final report

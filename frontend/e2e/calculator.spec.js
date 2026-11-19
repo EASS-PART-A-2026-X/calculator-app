@@ -6,8 +6,8 @@ test("calculates with the keyboard and records the result", async ({ page }) => 
   await page.keyboard.press("Enter");
 
   await expect(page.getByRole("button", { name: "Clear" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toContainText("6×7");
-  await expect(page.getByRole("listitem")).toContainText("42");
+  await expect(page.locator(".history-list li")).toContainText("6×7");
+  await expect(page.locator(".history-list li")).toContainText("42");
   await expect(page.getByLabel("Calculator display")).toHaveText("42");
 });
 
@@ -22,7 +22,7 @@ test("supports percent and sign toggle, and keeps history after reload", async (
   await expect(page.getByLabel("Calculator display")).toHaveText("-20");
 
   await page.reload();
-  await expect(page.getByRole("listitem")).toContainText("200×10%");
+  await expect(page.locator(".history-list li")).toContainText("200×10%");
 });
 
 test("shows a divide-by-zero error and recovers", async ({ page }) => {
