@@ -9,7 +9,7 @@ decisions and the human to-do list, then the detailed action log.
 | --- | --- | --- | --- | --- |
 | 0 | Close EX1 gaps | DONE | see git log | Docker Desktop had to be started manually |
 | 1 | API client module | DONE | see git log |  |
-| 2 | Saved calculations panel | TODO | | |
+| 2 | Saved calculations panel | DONE | see git log |  |
 | 3 | Playwright UI tests | TODO | | |
 | 4 | EX2 CI + docs (tag `ex2-complete`) | TODO | | |
 | 5 | ai-service (Pydantic AI) | TODO | | |
@@ -24,6 +24,13 @@ Status values: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `PARTIAL` (done
 
 ## 2. Decision log
 One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation from the plan.
+
+### D-01 · Phase 2 · Cross-field 422 errors shown under "Second number"
+- **Context:** the backend rejects divide-by-zero with a model-level validator, so FastAPI's `loc` is just `["body"]` (no field).
+- **Options:** A) change the backend to attach the error to `b` B) show it under the form generally C) show it under the second number in the UI
+- **Chosen:** C (key `form` shown at `b`), without touching the backend.
+- **Why:** the only cross-field rule is about `b`; keeps EX1 API unchanged.
+- **Impact / follow-up:** `api.js` `parseFieldErrors`, `SavedCalculations.jsx`.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -63,6 +70,12 @@ output (trimmed).
 ### Phase 1 — API client module
 - Added `frontend/src/api.js` (5 CRUD functions, injectable fetch, 8s AbortController timeout, `ApiError` kinds network/validation/not_found/server, FastAPI 422 `detail[]` parsing) and `api.test.js` (12 tests). Vite `server.proxy` + `preview.proxy` for `/api` (strip prefix, `API_PROXY_TARGET`). `sw.js` returns early for `/api/`.
 - Verify: `npm test` → 32 pass, 0 fail · `npm run build` → built OK.
+- Result: DONE
+
+### Phase 2 — Saved calculations panel (CRUD UI)
+- Added `SavedCalculations.jsx` (list, skeleton loading, empty state, per-kind errors with `role="alert"` + Retry, create form with per-field 422 errors, PATCH with changed fields only, inline delete confirm, 404 handled by removing the row), `savedDraft.js` (+6 tests; sessionStorage draft cleared only after a successful save), CSS, and a 2-line mount in `main.jsx`.
+- Found while verifying: the backend's divide-by-zero 422 has `loc: ["body"]` (model-level validator). `parseFieldErrors` maps it to key `form`, strips "Value error, ", and the UI shows it under the second number (D-01).
+- Verify: `npm test` → 38 pass, 0 fail · `npm run build` ok · scripted headless-browser run against the real backend (Vite dev + uvicorn, temp DB): empty state ok; divide-by-zero 422 shown at field; create `10 ÷ 4 = 2.5`; edit b→5 gives `10 ÷ 5 = 2`; delete returns to empty; with all `/api` calls aborted: "server unreachable" alert + Retry, form kept 7 and 3; after unroute, Retry saves. Throwaway script, servers and temp DB removed.
 - Result: DONE
 
 ## 5. Final report

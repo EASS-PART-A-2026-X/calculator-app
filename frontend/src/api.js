@@ -19,8 +19,8 @@ export function parseFieldErrors(detail) {
   if (!Array.isArray(detail)) return fields;
   for (const item of detail) {
     const last = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : undefined;
-    const name = typeof last === "string" ? last : "form";
-    if (!(name in fields)) fields[name] = String(item.msg ?? "Invalid value");
+    const name = typeof last === "string" && last !== "body" ? last : "form";
+    if (!(name in fields)) fields[name] = String(item.msg ?? "Invalid value").replace(/^Value error, /, "");
   }
   return fields;
 }

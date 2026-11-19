@@ -113,6 +113,7 @@ test("422 -> kind validation with per-field messages", async () => {
 
 test("parseFieldErrors keeps the first message per field and ignores bad input", () => {
   assert.deepEqual(parseFieldErrors([{ loc: ["body", "a"], msg: "x" }, { loc: ["body", "a"], msg: "y" }]), { a: "x" });
+  assert.deepEqual(parseFieldErrors([{ loc: ["body"], msg: "Value error, cannot divide by zero" }]), { form: "cannot divide by zero" });
   assert.deepEqual(parseFieldErrors("nope"), {});
   assert.deepEqual(parseFieldErrors([{ loc: [], msg: "m" }]), { form: "m" });
 });
