@@ -8,7 +8,7 @@ decisions and the human to-do list, then the detailed action log.
 | Phase | Title | Status | Commit | Notes |
 | --- | --- | --- | --- | --- |
 | 0 | Close EX1 gaps | DONE | see git log | Docker Desktop had to be started manually |
-| 1 | API client module | TODO | | |
+| 1 | API client module | DONE | see git log |  |
 | 2 | Saved calculations panel | TODO | | |
 | 3 | Playwright UI tests | TODO | | |
 | 4 | EX2 CI + docs (tag `ex2-complete`) | TODO | | |
@@ -58,6 +58,11 @@ output (trimmed).
 - Added `/health` (kept `/healthz` as hidden alias) plus parametrized test; Python 3.14 in pyproject, `.python-version`, uv.lock, CI; multi-stage Dockerfile with HEALTHCHECK; README fixes (33 tests, /health, 3.14).
 - Docker daemon was stopped; started Docker Desktop manually.
 - Verify: `uv run pytest -q` → 33 passed · docker build ok · volume scenario (POST, `docker rm -f`, rerun, GET still returned the item) · `/health` → `{"status":"ok"}`. Test container, volume and image removed.
+- Result: DONE
+
+### Phase 1 — API client module
+- Added `frontend/src/api.js` (5 CRUD functions, injectable fetch, 8s AbortController timeout, `ApiError` kinds network/validation/not_found/server, FastAPI 422 `detail[]` parsing) and `api.test.js` (12 tests). Vite `server.proxy` + `preview.proxy` for `/api` (strip prefix, `API_PROXY_TARGET`). `sw.js` returns early for `/api/`.
+- Verify: `npm test` → 32 pass, 0 fail · `npm run build` → built OK.
 - Result: DONE
 
 ## 5. Final report
