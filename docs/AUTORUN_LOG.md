@@ -1,0 +1,199 @@
+# Autorun log — EX2 + EX3
+
+Written by Claude Code while it runs unattended. Read top to bottom: status first, then the
+decisions and the human to-do list, then the detailed action log.
+
+## 1. Status
+
+| Phase | Title | Status | Commit | Notes |
+| --- | --- | --- | --- | --- |
+| 0 | Close EX1 gaps | DONE | see git log | Docker Desktop had to be started manually |
+| 1 | API client module | DONE | see git log |  |
+| 2 | Saved calculations panel | DONE | see git log |  |
+| 3 | Playwright UI tests | DONE | see git log |  |
+| 4 | EX2 CI + docs (tag `ex2-complete`) | DONE | see git log |  |
+| 5 | ai-service (Pydantic AI) | DONE | see git log |  |
+| 6 | Backend ↔ AI integration | DONE | see git log |  |
+| 7 | Frontend "Ask in words" | DONE | see git log |  |
+| 8 | Docker Compose | DONE | see git log |  |
+| 9 | Evals | DONE | see git log |  |
+| 10 | Full CI | DONE | see git log |  |
+| 11 | Runbook + clean clone + report (tag `ex3-complete`) | DONE | see git log | |
+
+Status values: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `PARTIAL` (done, with a logged gap)
+
+## 2. Decision log
+One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation from the plan.
+
+### D-01 · Phase 2 · Cross-field 422 errors shown under "Second number"
+- **Context:** the backend rejects divide-by-zero with a model-level validator, so FastAPI's `loc` is just `["body"]` (no field).
+- **Options:** A) change the backend to attach the error to `b` B) show it under the form generally C) show it under the second number in the UI
+- **Chosen:** C (key `form` shown at `b`), without touching the backend.
+- **Why:** the only cross-field rule is about `b`; keeps EX1 API unchanged.
+- **Impact / follow-up:** `api.js` `parseFieldErrors`, `SavedCalculations.jsx`.
+
+### D-02 · Phase 3 · e2e runs serially
+- **Context:** e2e tests share one backend database and the CRUD test must end in the empty state.
+- **Options:** A) a database per worker B) `workers: 1`, each test cleans up after itself
+- **Chosen:** B. **Why:** simplest to explain; the suite takes ~27s anyway. **Impact:** `playwright.config.js`.
+
+### D-03 · Phase 4 · Browser e2e returns to CI
+- **Context:** an earlier commit removed e2e from CI; CLAUDE.md Phase 4 requires an `e2e` job.
+- **Chosen:** add the job as specified, with 1 retry on CI and the report uploaded on failure.
+- **Impact / follow-up:** first real run happens when you push; if it is flaky on GitHub runners, check the uploaded report.
+
+### D-04 · Phase 6 · "AI could not understand the text" is a 422, not a 503
+- **Context:** CLAUDE.md says any AI failure is 503, but "hello" is the user's input problem, not an outage.
+- **Chosen:** AI-service 422 is passed through as 422 (message kept); outages, timeouts, 429/504/5xx stay 503.
+- **Impact:** the Phase 7 UI shows the 422 message under the text box and reserves the "AI unavailable" text + Retry for 503.
+
+### D-05 · Phase 7 · AskAi mounted inside SavedCalculations
+- **Context:** after saving an AI answer the saved list must refresh.
+- **Options:** A) mount both from `main.jsx` and sync with a window event B) render `AskAi` inside `SavedCalculations` and pass `onSaved={load}`
+- **Chosen:** B. **Why:** one prop instead of a global event; easier to explain. **Impact:** `main.jsx` is unchanged in this phase.
+
+### D-06 · Phase 8 · Separate timeout variable names
+- **Context:** the ai-service (model timeout, 20 s) and the backend (HTTP timeout to the AI, 5 s) both used `AI_TIMEOUT_SECONDS`; one shared `.env` value would have changed both.
+- **Chosen:** `AI_MODEL_TIMEOUT_SECONDS` (ai-service) and `AI_REQUEST_TIMEOUT_SECONDS` (backend).
+- **Impact:** `.env.example`, `compose.yaml`, READMEs.
+
+### D-07 · Phase 8 · Network is a normal bridge, not `internal: true`
+- **Context:** CLAUDE.md asks for an "internal network". Docker does not publish host ports for networks marked `internal: true`, so 8501 would be unreachable.
+- **Chosen:** one user-defined bridge network `internal` (service-to-service by name); only frontend (8501) and backend (127.0.0.1:8000) publish ports; ai-service publishes none.
+
+### D-08 · Phase 9 · Evals run from `ai-service/`
+- **Context:** the repo root has no Python project, so `uv run python evals/run_evals.py` there cannot import Pydantic AI.
+- **Options:** A) add a root `pyproject.toml` B) run the script inside the ai-service environment
+- **Chosen:** B (`cd ai-service; uv run python ../evals/run_evals.py`). **Why:** no new project to maintain; the script adds `ai-service` to `sys.path`.
+
+<!-- Template:
+### D-01 · Phase N · <short title>
+- **Context:** what forced a choice
+- **Options:** A) … B) … C) …
+- **Chosen:** … 
+- **Why:** …
+- **Impact / follow-up:** files affected, anything the human should know
+-->
+
+## 3. Needs human
+Things only the owner can do, or course requirements that couldn't be fully met.
+
+- [ ] Review branch `autorun/ex2-ex3`, then push it and open a PR so GitHub Actions runs.
+- [ ] **First real CI run.** The new `e2e` and `compose-integration` jobs have only been run locally (Windows, Docker Desktop). If a job fails on GitHub, check the uploaded `playwright-report` or the `docker compose logs` step.
+- [ ] `CLAUDE.md` and `calculator-app.code-workspace` are untracked and were deliberately not committed. Commit `CLAUDE.md` yourself if you want the plan in the repo.
+- [ ] Real AI model (optional): never exercised live (no key, by design). `AI_MODEL` / `AI_BASE_URL` code paths in `ai-service/app/agent.py` are untested against a real provider; they also need the `openai` extra installed in the image.
+- [ ] Docker Desktop was stopped when the run began, so it was started from `C:\Program Files\Docker\Docker`; it is still running.
+- [ ] Branch is local only; tags `ex2-complete` (after phase 4) and `ex3-complete` are local. Nothing was pushed.
+
+## 4. Action log
+Append-only, newest at the bottom. For each phase: steps taken, files changed, and verification
+output (trimmed).
+
+<!-- Template:
+### Phase N — <title>  (started YYYY-MM-DD HH:MM)
+- step … → result
+- Files: …
+- Verify:
+  ```
+  <trimmed real output>
+  ```
+- Result: DONE / BLOCKED (reason)
+-->
+
+### Phase 0 — Close EX1 gaps
+- Added `/health` (kept `/healthz` as hidden alias) plus parametrized test; Python 3.14 in pyproject, `.python-version`, uv.lock, CI; multi-stage Dockerfile with HEALTHCHECK; README fixes (33 tests, /health, 3.14).
+- Docker daemon was stopped; started Docker Desktop manually.
+- Verify: `uv run pytest -q` → 33 passed · docker build ok · volume scenario (POST, `docker rm -f`, rerun, GET still returned the item) · `/health` → `{"status":"ok"}`. Test container, volume and image removed.
+- Result: DONE
+
+### Phase 1 — API client module
+- Added `frontend/src/api.js` (5 CRUD functions, injectable fetch, 8s AbortController timeout, `ApiError` kinds network/validation/not_found/server, FastAPI 422 `detail[]` parsing) and `api.test.js` (12 tests). Vite `server.proxy` + `preview.proxy` for `/api` (strip prefix, `API_PROXY_TARGET`). `sw.js` returns early for `/api/`.
+- Verify: `npm test` → 32 pass, 0 fail · `npm run build` → built OK.
+- Result: DONE
+
+### Phase 2 — Saved calculations panel (CRUD UI)
+- Added `SavedCalculations.jsx` (list, skeleton loading, empty state, per-kind errors with `role="alert"` + Retry, create form with per-field 422 errors, PATCH with changed fields only, inline delete confirm, 404 handled by removing the row), `savedDraft.js` (+6 tests; sessionStorage draft cleared only after a successful save), CSS, and a 2-line mount in `main.jsx`.
+- Found while verifying: the backend's divide-by-zero 422 has `loc: ["body"]` (model-level validator). `parseFieldErrors` maps it to key `form`, strips "Value error, ", and the UI shows it under the second number (D-01).
+- Verify: `npm test` → 38 pass, 0 fail · `npm run build` ok · scripted headless-browser run against the real backend (Vite dev + uvicorn, temp DB): empty state ok; divide-by-zero 422 shown at field; create `10 ÷ 4 = 2.5`; edit b→5 gives `10 ÷ 5 = 2`; delete returns to empty; with all `/api` calls aborted: "server unreachable" alert + Retry, form kept 7 and 3; after unroute, Retry saves. Throwaway script, servers and temp DB removed.
+- Result: DONE
+
+### Phase 3 — Playwright UI tests
+- `playwright.config.js` now starts the real backend (`e2e/start-backend.mjs`: fresh temp SQLite, uvicorn on :8010, waits on `/health`) and `vite preview` (build first, `API_PROXY_TARGET` → backend). `workers: 1` because all tests share one database (D-02).
+- New `e2e/saved-calculations.spec.js`: full CRUD ending in the empty state (incl. 422 at field, reload persistence); abort `**/api/**` → alert + Retry, form values kept → unroute → Retry saves; list-load failure + Retry.
+- Existing calculator tests: `listitem` locator scoped to `.history-list li` (the new panel adds list items).
+- Verify: `npm run e2e` → 12 passed (desktop + mobile, 3 calculator + 3 saved each). No leftover listeners on :8010/:4173.
+- Result: DONE
+
+### Phase 4 — EX2 CI + docs
+- `.github/workflows/ci.yml`: new `e2e` job (uv + Python 3.14, Node 22, `playwright install --with-deps chromium`, `npm run e2e`, uploads `playwright-report` on failure). README: EX2 section with run instructions, criteria → implementation/test table, one-minute demo.
+- Note: commit b8bea3b had dropped browser e2e from CI (it was flaky in the smoke setup). The plan requires it back, so it is restored in its own job; see D-03.
+- Verify: YAML loads (jobs: frontend, backend, e2e, container-integration) · backend `33 passed` · frontend `npm test` 38 pass · `npm run e2e` 12 passed. Tag `ex2-complete` created.
+- Result: DONE
+
+### Phase 5 — ai-service (Pydantic AI)
+- New `ai-service/`: FastAPI `GET /health`, `POST /parse`; `app/agent.py` (Pydantic AI `Agent`, `output_type=ParsedCalculation`, tool `calculate_tool`, model from `AI_MODEL`/`AI_BASE_URL`); `app/offline.py` (default offline `FunctionModel` rule parser that first calls the tool, then returns the structured answer); error mapping 422 / 429 / 504 (+ 502 for other provider errors). Optional extra `openai` for real providers (not installed by default, not exercised live: no key/network by design).
+- Pydantic AI 2.71 works on Python 3.14 with no workarounds.
+- Verify: `uv run pytest -q` → 29 passed (happy paths, unparseable, timeout → 504, 429/504/502 mapping, TestModel structured output, tool call, default offline model) · `docker build` ok · container with no env vars: `curl /parse {"text":"what is 15% of 80"}` → `{"operation":"multiply","a":0.15,"b":80.0,"explanation":"15% of 80 = 0.15 × 80 = 12"}`; "hello" → 422; `id -u` = 10001; health = healthy. Container and image removed.
+- Result: DONE
+
+### Phase 6 — Backend ↔ ai-service integration
+- New `backend/app/ai_client.py` (httpx sync client, `AI_SERVICE_URL` default `http://127.0.0.1:8001`, 5 s timeout, 1 retry with 0.2 s backoff on network errors and 500/502/503 only), `POST /ai/parse` in `main.py`, `AIParseRequest/Response` in `models.py`, `create_app(..., ai_client=)` for tests. httpx moved from dev to runtime dependencies (uv.lock updated).
+- Mapping: AI down / timeout / 429 / 504 / 5xx → **503** `AI assistant unavailable: …`. AI 422 (text not understood) → passed through as 422 with the AI's message (D-04). CRUD never touches the AI client.
+- Verify: `uv run pytest -q` → 45 passed (12 new in `tests/test_ai.py` with `httpx.MockTransport`: success, down, timeout, 429/504/500/502, retry-then-success, 5xx retried but 429 not, 422 passthrough, bad body, CRUD while AI down). Live check with real ai-service: `divide 144 by 12` → 200 structured; `hello` → 422; ai-service killed → 503, `GET /calculations` still 200.
+- Result: DONE
+
+### Phase 7 — Frontend "Ask in words"
+- `AskAi.jsx` (input → `/api/ai/parse` → `a op b` + explanation → Save via the normal create; 503 shows "AI assistant unavailable, you can still save calculations manually." with the typed text kept and Retry; AI 422 shows the AI's message without Retry), `api.js` (`parseText`, `ApiError.status`, string-detail 422s keep their message) + 3 tests, CSS. It is rendered inside `SavedCalculations` (`<AskAi onSaved={load} />`) so the list refreshes after saving; `main.jsx` needed no further change (D-05).
+- `playwright.config.js` now also starts the real ai-service on :8001. New `e2e/ask-ai.spec.js`: happy path through backend + ai-service, unreadable text, AI-down via `page.route` (+ manual save still works, then Retry succeeds).
+- Verify: `npm test` 41 pass · `npm run build` ok · `npm run e2e` 18 passed (desktop + mobile).
+- Result: DONE
+
+### Phase 8 — Docker Compose
+- New `compose.yaml` (3 services: `frontend` host 8501 → nginx-unprivileged :8080, `backend` 127.0.0.1:8000, `ai-service` no host port; user-defined network `internal`, named volume `calculato-data`, healthchecks on all three, `depends_on: service_healthy` frontend → backend → ai-service), `frontend/nginx.conf` (SPA fallback, `/api/` → `backend:8000` with the prefix stripped, resolved per request so the image also starts standalone, `sw.js` no-cache), `.env.example`, `.dockerignore`, root `Dockerfile` switched to `nginxinc/nginx-unprivileged:alpine` (port 80 → 8080; CI and `scripts/integration.ps1` updated), `.gitignore` gets `.env` and `*.db`.
+- Env var rename to avoid a clash: ai-service `AI_MODEL_TIMEOUT_SECONDS`, backend `AI_REQUEST_TIMEOUT_SECONDS` (D-06). CI `e2e` job now also runs `uv sync` in `ai-service/`.
+- Verify (run with project name `autorun-calculato`, no `.env`): `docker compose up --build --wait` → all 3 healthy (~38 s) · `curl localhost:8501` serves the UI, deep link falls back to index.html (200) · `/api/health` → `{"status":"ok"}` · POST/PATCH/GET via `:8501/api` ok · `/api/ai/parse` "divide 144 by 12" → structured answer · `id -u`: frontend 101, backend 10001, ai-service 10001 (all non-root) · `docker compose stop ai-service` → `/api/ai/parse` 503 `AI assistant unavailable: …`, POST still 201, list 200 · `down` then `up` → items 1 and 2 still there · `down -v --rmi local`; 0 autorun containers, volumes and images left. Standalone frontend image (no backend) also serves 200.
+- Result: DONE
+
+### Phase 9 — Evals
+- New `evals/dataset.jsonl` (28 cases: basic, percent, symbols, tricky, hard, invalid; invalid cases expect a refusal), `evals/run_evals.py` (runs the real agent with the model from the environment, per-case PASS/FAIL, accuracy per category, latency, writes `results.md`), `evals/README.md`, generated `evals/results.md`.
+- Run command: `cd ai-service; uv run python ../evals/run_evals.py` (needs the ai-service environment; the plan's bare `uv run python evals/run_evals.py` has no Pydantic AI installed at the repo root, D-08).
+- Verify: script ran and wrote results. **Accuracy 26/28 = 92.9%** with the offline model. The two failures are the deliberate "hard" cases: `half of 10` and `what is fifteen plus five` (refused as unparseable). All 4 invalid cases were correctly refused.
+- Result: DONE
+
+### Phase 10 — CI for the full product
+- `ruff` (`E,F,I,UP,B`, line length 120) added to the dev group of `backend` and `ai-service`; 6 auto-fixes applied in backend (quoted self-type annotations, import order). `.github/workflows/ci.yml` rewritten: jobs `lint` (matrix backend/ai-service: `ruff check` + `ruff format --check`), `frontend`, `backend`, `ai-service` (pytest + offline evals run), `e2e` (all 3 services, uploads report on failure), `compose-integration` (replaces the old per-image smoke job: `docker compose up --build --wait`, UI, `/api/health`, CRUD, AI parse, AI stopped → 503 with CRUD still working, `down -v` in an `if: always()` step, logs on failure). Triggers: push (all branches) + pull_request; `permissions: contents: read`.
+- Verify: YAML loads, jobs = lint, frontend, backend, ai-service, e2e, compose-integration; triggers push + pull_request. Locally ran the same commands: backend and ai-service `uv sync --frozen`, `ruff check`, `ruff format --check`, `pytest` (45 and 29 passed) · evals 26/28 · frontend `npm test` 41 pass, `npm run build` ok, `npm run e2e` 18 passed · the compose smoke step extracted from the workflow and run verbatim against a local stack (project `autorun-calculato`) exited 0, then `down -v --rmi local`.
+- Not run: the workflow itself on GitHub (no pushing allowed); `yaml-lint` via `npx --yes` was skipped, a Python YAML load was used instead (the sandbox denied the package download).
+- Result: DONE
+
+### Phase 11 — Runbook, clean-clone check, final report
+- README: architecture diagram (mermaid), Runbook (clone, `docker compose up --build --wait`, open :8501, no keys), troubleshooting table, how to test and run evals, EX3 requirements → evidence table, updated AI-Use Note and check counts. `scripts/validate.ps1` now also runs the ai-service tests.
+- Clean-clone rehearsal: `git clone --branch autorun/ex2-ex3` into a temp dir (no `.env`), project `autorun-clone`, `docker compose up --build --wait` → all 3 healthy; the same smoke steps CI runs (UI, `/api/health`, CRUD create/patch/get, AI parse, `stop ai-service` → `/api/ai/parse` 503 and CRUD still works, delete) exited 0; `docker compose down -v --rmi local`; temp dir deleted; 0 autorun containers, volumes, images, networks left.
+- Result: DONE
+
+## 5. Final report
+
+**Delivered:** all 12 phases DONE, 0 BLOCKED. Branch `autorun/ex2-ex3`, tags `ex2-complete` (phase 4) and `ex3-complete` (phase 11), one commit per phase (plus a README commit inside phase 11). Nothing pushed, `main` untouched.
+
+**Test counts (all run locally at the end):** backend 45 · ai-service 29 · frontend unit 41 · Playwright e2e 18 (desktop + mobile) · ruff clean in both Python projects · evals 26/28 = 92.9% (offline model) · Compose smoke script exit 0 on both the working tree and a clean clone.
+
+| Requirement | Evidence |
+| --- | --- |
+| EX1 gaps: `/health`, Python 3.14, multi-stage Dockerfile, volume persistence | phase 0; volume scenario verified in Docker |
+| EX2: API client, error kinds, timeout, same-origin `/api` | `frontend/src/api.js`, `api.test.js` (15 tests), Vite + nginx proxy |
+| EX2: CRUD UI with Loading / Empty / Error states, per-field 422, draft kept | `SavedCalculations.jsx`, `savedDraft.js`, e2e `saved-calculations.spec.js` |
+| EX3: Pydantic AI agent, tool, structured output, offline default | `ai-service/` (29 tests), no key needed |
+| EX3: backend → ai-service with timeout/retry, 503 mapping, CRUD independent | `backend/app/ai_client.py`, `tests/test_ai.py` (12 tests) |
+| EX3: "Ask in words" UI incl. AI-down behaviour | `AskAi.jsx`, e2e `ask-ai.spec.js` |
+| EX3: 3 containers, non-root, healthchecks, volume, no secrets | `compose.yaml`; uids 101 / 10001 / 10001; verified with `docker compose up --build --wait` |
+| EX3: evals with real numbers | `evals/results.md` |
+| EX3: CI for the full product | `.github/workflows/ci.yml` (6 jobs; not yet run on GitHub) |
+
+**Known gaps and deviations:** see Decisions D-01 to D-08 and "Needs human" above. In short: the AI 422 is passed through instead of becoming a 503 (D-04); the Compose network is not `internal: true` because that blocks published ports (D-07); the offline model does not understand number words or "half of" (visible in the evals); the CI e2e job was removed by an earlier commit and is restored here (D-03); the optional real-model path is untested.
+
+**One-minute demo:**
+1. `docker compose up --build --wait`, open http://localhost:8501.
+2. In "Ask in words" type `what is 15% of 80`, press Ask: `0.15 × 80`, explanation `= 12`. Press Save: the row appears in Saved calculations.
+3. Edit it (change the second number), delete it with the inline confirmation.
+4. `docker compose stop ai-service`: ask again, see "AI assistant unavailable, you can still save calculations manually", your text is kept; save a calculation manually, it still works.
+5. `docker compose down`, `docker compose up --wait`: the data is still there. `docker compose down -v` wipes it.

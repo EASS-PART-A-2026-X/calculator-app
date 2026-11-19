@@ -18,7 +18,7 @@ try {
         throw "The backend container did not publish port 8000."
     }
     $portNumber = ($port -split ":")[-1]
-    $uri = "http://127.0.0.1:$portNumber/healthz"
+    $uri = "http://127.0.0.1:$portNumber/health"
     $ready = $false
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         try {

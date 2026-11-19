@@ -7,6 +7,7 @@ import { getStatus } from "./status.js";
 import { loadPreferences, resetPreferences, savePreferences } from "./preferences.js";
 import { activateServiceWorker, loadDraft, registerServiceWorker, saveDraft } from "./pwa.js";
 import { localizeError, translate } from "./i18n.js";
+import SavedCalculations from "./SavedCalculations.jsx";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -334,6 +335,7 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary>
       <App />
+      <SavedCalculations />
     </ErrorBoundary>
   </StrictMode>,
 );

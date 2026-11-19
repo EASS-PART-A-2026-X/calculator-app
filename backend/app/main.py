@@ -4,13 +4,16 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlmodel import Session, select
 
+from app.ai_client import AIClient, AIRejected, AIUnavailable
 from app.db import get_session, init_db, make_engine
 from app.models import (
+    AIParseRequest,
+    AIParseResponse,
     Calculation,
     CalculationCreate,
     CalculationPublic,
@@ -90,8 +93,25 @@ def delete_calculation(calculation_id: int, session: SessionDep) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def create_app(database_url: str | None = None) -> FastAPI:
-    """Build the app. Tests pass their own database URL; production reads DATABASE_URL."""
+ai_router = APIRouter(prefix="/ai", tags=["ai"])
+
+
+@ai_router.post("/parse", response_model=AIParseResponse)
+def ai_parse(payload: AIParseRequest, request: Request) -> dict:
+    """Ask the AI service to read a sentence. Any AI failure becomes a 503; CRUD never depends on it."""
+    try:
+        return request.app.state.ai.parse(payload.text)
+    except AIRejected as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except AIUnavailable as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"AI assistant unavailable: {error}",
+        ) from error
+
+
+def create_app(database_url: str | None = None, ai_client: AIClient | None = None) -> FastAPI:
+    """Build the app. Tests pass their own database URL and AI client; production reads the environment."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -101,9 +121,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
         app.state.engine.dispose()
 
     app = FastAPI(title="CALCULATO APP API", version="1.0.0", lifespan=lifespan)
+    app.state.ai = ai_client or AIClient()
     app.include_router(router)
+    app.include_router(ai_router)
 
-    @app.get("/healthz", tags=["health"])
+    @app.get("/health", tags=["health"])
+    @app.get("/healthz", tags=["health"], include_in_schema=False)
     def health_check() -> dict[str, str]:
         return {"status": "ok"}
 

@@ -44,7 +44,7 @@ docker build -t calculato-backend .
 docker run -p 8000:8000 -v calculato-data:/app/data calculato-backend
 ```
 
-The `calculato-data` volume holds the database, so data survives container restarts and re-creation. The image is based on `python:3.12-slim`, installs locked dependencies with uv, runs as a non-root user, and serves on port 8000.
+The `calculato-data` volume holds the database, so data survives container restarts and re-creation. The image is is a multi-stage build on `python:3.14-slim` (uv installs the locked dependencies in a builder stage), runs as a non-root user, and serves on port 8000. Its healthcheck calls `GET /health`.
 
 ## API
 
@@ -55,7 +55,7 @@ The `calculato-data` volume holds the database, so data survives container resta
 | `GET` | `/calculations/{id}` | 200 | 404, 422 for a non-integer id |
 | `PATCH` | `/calculations/{id}` | 200 with the updated calculation | 404, 422 |
 | `DELETE` | `/calculations/{id}` | 204, empty body | 404, including when the calculation was already deleted |
-| `GET` | `/healthz` | 200 `{"status": "ok"}` | |
+| `GET` | `/health` (alias `/healthz`) | 200 `{"status": "ok"}` | |
 
 Example:
 
@@ -87,7 +87,7 @@ The schemas live in `app/models.py`.
 ```
 backend/
 ├── app/
-│   ├── main.py     # FastAPI app factory, /calculations router, /healthz
+│   ├── main.py     # FastAPI app factory, /calculations router, /health
 │   ├── models.py   # SQLModel table and Pydantic Create/Update/Public schemas
 │   └── db.py       # SQLite engine, table creation, per-request session
 ├── tests/

@@ -1,17 +1,18 @@
 """Database table and request/response schemas for saved calculations."""
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import Field as PydanticField
 from sqlmodel import Field, SQLModel
 
 Operation = Literal["add", "subtract", "multiply", "divide"]
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def calculate(operation: str, a: float, b: float) -> float:
@@ -63,7 +64,7 @@ class CalculationCreate(BaseModel):
     _finite_operands = field_validator("a", "b")(_require_finite)
 
     @model_validator(mode="after")
-    def operation_must_be_computable(self) -> "CalculationCreate":
+    def operation_must_be_computable(self) -> CalculationCreate:
         calculate(self.operation, self.a, self.b)
         return self
 
@@ -80,7 +81,7 @@ class CalculationUpdate(BaseModel):
     _finite_operands = field_validator("a", "b")(_require_finite)
 
     @model_validator(mode="after")
-    def at_least_one_non_null_field(self) -> "CalculationUpdate":
+    def at_least_one_non_null_field(self) -> CalculationUpdate:
         if not self.model_fields_set:
             raise ValueError("provide at least one of: operation, a, b")
         for name in self.model_fields_set:
@@ -101,3 +102,20 @@ class CalculationPublic(BaseModel):
     result: float
     created_at: datetime
     updated_at: datetime
+
+
+class AIParseRequest(BaseModel):
+    """Body for POST /ai/parse: a sentence like "what is 15% of 80"."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = PydanticField(min_length=1, max_length=500)
+
+
+class AIParseResponse(BaseModel):
+    """What the AI understood. The user can save it through the normal POST /calculations."""
+
+    operation: Operation
+    a: float
+    b: float
+    explanation: str

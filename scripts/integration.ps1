@@ -11,11 +11,11 @@ try {
     if ($existingContainer -eq $containerName) {
         docker rm --force $containerName | Out-Null
     }
-    docker run --detach --name $containerName --publish 127.0.0.1::80 $imageName | Out-Null
+    docker run --detach --name $containerName --publish 127.0.0.1::8080 $imageName | Out-Null
 
-    $port = docker port $containerName 80/tcp
+    $port = docker port $containerName 8080/tcp
     if (-not $port) {
-        throw "The calculator container did not publish port 80."
+        throw "The calculator container did not publish port 8080."
     }
 
     $portNumber = ($port -split ":")[-1]
