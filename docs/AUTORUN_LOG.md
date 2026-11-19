@@ -11,7 +11,7 @@ decisions and the human to-do list, then the detailed action log.
 | 1 | API client module | DONE | see git log |  |
 | 2 | Saved calculations panel | DONE | see git log |  |
 | 3 | Playwright UI tests | DONE | see git log |  |
-| 4 | EX2 CI + docs (tag `ex2-complete`) | TODO | | |
+| 4 | EX2 CI + docs (tag `ex2-complete`) | DONE | see git log |  |
 | 5 | ai-service (Pydantic AI) | TODO | | |
 | 6 | Backend ↔ AI integration | TODO | | |
 | 7 | Frontend "Ask in words" | TODO | | |
@@ -36,6 +36,11 @@ One entry per decision that wasn't spelled out in CLAUDE.md, or per deviation fr
 - **Context:** e2e tests share one backend database and the CRUD test must end in the empty state.
 - **Options:** A) a database per worker B) `workers: 1`, each test cleans up after itself
 - **Chosen:** B. **Why:** simplest to explain; the suite takes ~27s anyway. **Impact:** `playwright.config.js`.
+
+### D-03 · Phase 4 · Browser e2e returns to CI
+- **Context:** an earlier commit removed e2e from CI; CLAUDE.md Phase 4 requires an `e2e` job.
+- **Chosen:** add the job as specified, with 1 retry on CI and the report uploaded on failure.
+- **Impact / follow-up:** first real run happens when you push; if it is flaky on GitHub runners, check the uploaded report.
 
 <!-- Template:
 ### D-01 · Phase N · <short title>
@@ -88,6 +93,12 @@ output (trimmed).
 - New `e2e/saved-calculations.spec.js`: full CRUD ending in the empty state (incl. 422 at field, reload persistence); abort `**/api/**` → alert + Retry, form values kept → unroute → Retry saves; list-load failure + Retry.
 - Existing calculator tests: `listitem` locator scoped to `.history-list li` (the new panel adds list items).
 - Verify: `npm run e2e` → 12 passed (desktop + mobile, 3 calculator + 3 saved each). No leftover listeners on :8010/:4173.
+- Result: DONE
+
+### Phase 4 — EX2 CI + docs
+- `.github/workflows/ci.yml`: new `e2e` job (uv + Python 3.14, Node 22, `playwright install --with-deps chromium`, `npm run e2e`, uploads `playwright-report` on failure). README: EX2 section with run instructions, criteria → implementation/test table, one-minute demo.
+- Note: commit b8bea3b had dropped browser e2e from CI (it was flaky in the smoke setup). The plan requires it back, so it is restored in its own job; see D-03.
+- Verify: YAML loads (jobs: frontend, backend, e2e, container-integration) · backend `33 passed` · frontend `npm test` 38 pass · `npm run e2e` 12 passed. Tag `ex2-complete` created.
 - Result: DONE
 
 ## 5. Final report

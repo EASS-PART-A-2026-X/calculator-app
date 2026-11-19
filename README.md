@@ -49,7 +49,7 @@ See [backend/README.md](backend/README.md) for the API, validation rules and Doc
 ## Test
 
 ```powershell
-# Frontend unit tests, build, and browser e2e tests
+# Frontend unit tests, build, and browser e2e tests (the e2e run starts its own backend)
 cd frontend
 npm test
 npm run build
@@ -65,6 +65,40 @@ uv run pytest
 ```
 
 Container smoke tests: `.\scripts\integration.ps1` (frontend) and `.\scripts\backend-integration.ps1` (backend).
+
+## EX2: browser frontend integrated with the backend
+
+The "Saved calculations" panel under the calculator talks to the backend through same-origin `/api`
+(Vite proxies `/api` to the backend, stripping the prefix, so no CORS is needed).
+
+**Run both together**
+
+```powershell
+cd backend;  uv sync; uv run uvicorn app.main:app --port 8000     # terminal 1
+cd frontend; npm install; npm run dev                              # terminal 2, open http://localhost:5173
+```
+
+| Criterion | Implementation | Test |
+| --- | --- | --- |
+| Calls the backend from the browser | `frontend/src/api.js` (`fetch` on `/api/calculations`, 8 s timeout) | `src/api.test.js` (12 tests) |
+| Create / Read / Update / Delete in the UI | `frontend/src/SavedCalculations.jsx` | `e2e/saved-calculations.spec.js` (full CRUD) |
+| Loading state | skeleton rows, buttons disabled while a request runs | e2e (load failure + Retry) |
+| Empty state | "No saved calculations yet" + "Save your first calculation" | e2e (CRUD ends in the empty state) |
+| Error state | one message per error kind, `role="alert"`, Retry; "server unreachable" on network errors | `api.test.js` per kind, e2e abort + Retry |
+| Validation (422) | per-field messages parsed from FastAPI `detail[]` | `api.test.js`, e2e (divide by zero) |
+| Form never loses input | draft in `sessionStorage`, cleared only after a successful save | `src/savedDraft.test.js`, e2e |
+| PATCH sends only changed fields | `changedFields()` in `savedDraft.js` | `savedDraft.test.js` |
+| Service worker leaves the API alone | `/api/` bypass in `public/sw.js` | n/a |
+| CI | job `e2e` in `.github/workflows/ci.yml` | n/a |
+
+**One-minute demo**
+
+1. Start backend and frontend (above). The panel shows the empty state.
+2. Save `12 × 3`: the row `12 × 3 = 36` appears. Reload: it is still there (SQLite).
+3. Try `5 ÷ 0`: the error appears next to the second number, and nothing is saved.
+4. Edit the row (change the second number to 4) and delete it with the inline confirmation.
+5. Stop the backend, press Save: "Server unreachable" with a Retry button, and the form keeps its values.
+   Start the backend, press Retry: it saves.
 
 ## Engineering notes: multi-agent experiment and recovery
 
