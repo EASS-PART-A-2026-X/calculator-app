@@ -28,6 +28,13 @@ try {
     }
     Pop-Location
 
+    Push-Location ai-service
+    uv run pytest -q
+    if ($LASTEXITCODE -ne 0) {
+        throw "AI service tests failed with exit code $LASTEXITCODE."
+    }
+    Pop-Location
+
     .\scripts\integration.ps1
     .\scripts\backend-integration.ps1
     Write-Output "Full project validation passed."
