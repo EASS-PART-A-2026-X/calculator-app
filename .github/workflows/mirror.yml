@@ -1,0 +1,30 @@
+# Mirrors main to the personal repo that Vercel deploys from. See docs/DEPLOYMENT.md.
+name: mirror
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+      MIRROR_REPO: ${{ vars.MIRROR_REPO || 'Oriko9/calculator-app' }}
+    steps:
+      - name: Skip when no token is configured
+        if: ${{ env.MIRROR_TOKEN == '' }}
+        run: echo "::notice::MIRROR_TOKEN is not set, skipping the mirror (normal for forks and graders)."
+
+      - uses: actions/checkout@v4
+        if: ${{ env.MIRROR_TOKEN != '' }}
+        with:
+          fetch-depth: 0
+
+      - name: Force-push HEAD to the mirror
+        if: ${{ env.MIRROR_TOKEN != '' }}
+        run: git push --force "https://x-access-token:${MIRROR_TOKEN}@github.com/${MIRROR_REPO}.git" HEAD:main

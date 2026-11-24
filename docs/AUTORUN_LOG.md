@@ -197,3 +197,34 @@ output (trimmed).
 3. Edit it (change the second number), delete it with the inline confirmation.
 4. `docker compose stop ai-service`: ask again, see "AI assistant unavailable, you can still save calculations manually", your text is kept; save a calculation manually, it still works.
 5. `docker compose down`, `docker compose up --wait`: the data is still there. `docker compose down -v` wipes it.
+
+
+---
+
+# Run 2 — Free cloud deployment
+
+Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
+
+## R2.1 Status
+
+| Phase | Title | Status | Commit | Notes |
+| --- | --- | --- | --- | --- |
+| 12 | Mirror to personal repo | DONE | see git log | actionlint not installed, skipped |
+| 13 | Backend: Postgres + Vercel + token | TODO | | |
+| 14 | AI service: Groq + token + Vercel | TODO | | |
+| 15 | Frontend: Vercel + PostHog | TODO | | |
+| 16 | Docs, regression, report (tag `deploy-ready`) | TODO | | |
+
+## R2.2 Decision log
+(numbering continues at D-09)
+
+## R2.3 Needs human
+- [ ] Review branch `autorun/deploy`; nothing was pushed.
+
+## R2.4 Action log
+- Created branch `autorun/deploy` from `autorun/ex2-ex3`. Phase definitions read from CLAUDE.md "RUN 2".
+
+### Phase 12
+- Added `.github/workflows/mirror.yml`, `docs/DEPLOYMENT.md` (section 1).
+- YAML loads (python yaml). `actionlint` not installed: skipped.
+- Skip-path reasoning: with no secret, `env.MIRROR_TOKEN` is `''`; the notice step runs, checkout and push steps are skipped by their `if`, the job ends green. The token only appears in an env var and the push URL (GitHub masks secrets in logs); nothing echoes it. `MIRROR_REPO` falls back to `Oriko9/calculator-app` via `vars.MIRROR_REPO || '...'`.
