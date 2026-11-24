@@ -213,7 +213,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 13 | Backend: Postgres + Vercel + token | DONE | see git log | |
 | 14 | AI service: Groq + token + Vercel | DONE | see git log | |
 | 15 | Frontend: Vercel + PostHog | DONE | see git log | |
-| 16 | Docs, regression, report (tag `deploy-ready`) | TODO | | |
+| 16 | Docs, regression, report (tag `deploy-ready`) | DONE | see git log | |
 
 ## R2.2 Decision log
 (numbering continues at D-09)
@@ -238,7 +238,9 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - **Impact:** the PostHog chunk (389 kB) exists in `dist/` but is never requested without a key.
 
 ## R2.3 Needs human
-- [ ] Review branch `autorun/deploy`; nothing was pushed.
+- [ ] Review branch `autorun/deploy`; nothing was pushed. Tag `deploy-ready` is local.
+- [ ] Follow `docs/DEPLOYMENT.md`: MIRROR_TOKEN secret, Supabase pooler URL, 3 Vercel projects with env vars, Groq key, PostHog key. No cloud step was run or could be tested here.
+- [ ] Untested against real services: Postgres (only URL/engine logic and the psycopg import), Groq (only model selection), PostHog (fake client), Vercel build/entrypoint, the mirror push itself.
 - [ ] The backend URL `https://oriko9-calc-api.vercel.app` appears in ONE place: `frontend/vercel.json` (rewrite destination). If Vercel gives the API project a different URL, change it there.
 - [ ] Vercel entrypoint is by auto-detection (D-09). If the first build cannot find the app, add a one-line `index.py` re-exporting `app`.
 
@@ -264,3 +266,21 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ### Phase 15
 - `npm install posthog-js`. New `frontend/src/analytics.js` (+ `analytics.test.js`, 3 tests), events wired in `SavedCalculations.jsx`, `AskAi.jsx` (`ai_parse_failed` sends only `{kind}`), `api.js` (`api_unreachable`), `main.jsx` init. `sw.js`: comment/guard that cross-origin (PostHog) is never intercepted. `frontend/vercel.json`: `/api/:path*` rewrite, SPA fallback, `no-cache` for `/sw.js`.
 - Result: `npm test` 44 pass / 0 fail; `npm run build` ok; `npm run e2e` (no key) `18 passed`.
+
+### Phase 16
+- `docs/DEPLOYMENT.md` sections 2-6, README "Live deployment" section with mermaid diagram.
+- Regression: backend `55 passed`, ai-service `36 passed`, ruff check + format clean in both, frontend `44 pass`, build ok, e2e `18 passed` (phase 15). Clean clone of `autorun/deploy` in a temp dir: `docker compose up --build --wait` all three Healthy with no keys; the CI smoke step (extracted from `ci.yml`) ran every stage (UI, health, CRUD, AI parse, AI down), then `docker compose down -v`. Clone and `calculato-*` images removed. (Exit code of the smoke script was piped through `tail`, so success is judged by every stage printing with no curl error.)
+
+## R2.5 Final report
+
+**Delivered:** phases 12-16 DONE, 0 BLOCKED, branch `autorun/deploy`, one commit per phase (plus a docs commit in 16), tag `deploy-ready`. Nothing pushed, `main` untouched.
+
+| Area | Result |
+| --- | --- |
+| Mirror | `.github/workflows/mirror.yml`: skips with a notice when `MIRROR_TOKEN` is unset |
+| Backend | SQLite or Postgres via `DATABASE_URL`; NullPool, pre-ping, `prepare_threshold=None`; sends `X-Internal-Token` |
+| AI service | Groq when `GROQ_API_KEY` set (default `openai/gpt-oss-20b`), token check on `/parse`, offline default; evals still 26/28 offline |
+| Frontend | `vercel.json` (rewrite, SPA fallback, sw no-cache), PostHog no-op without a key |
+| Course rule | Compose still runs from a clean clone with no keys, SQLite and offline model |
+
+**Gaps:** see Needs human. Vercel entrypoint by auto-detection (D-09). Cloud pieces were never exercised live.
