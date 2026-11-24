@@ -212,7 +212,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 12 | Mirror to personal repo | DONE | see git log | actionlint not installed, skipped |
 | 13 | Backend: Postgres + Vercel + token | DONE | see git log | |
 | 14 | AI service: Groq + token + Vercel | DONE | see git log | |
-| 15 | Frontend: Vercel + PostHog | TODO | | |
+| 15 | Frontend: Vercel + PostHog | DONE | see git log | |
 | 16 | Docs, regression, report (tag `deploy-ready`) | TODO | | |
 
 ## R2.2 Decision log
@@ -232,8 +232,14 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - **Why:** a silent fallback would make a live demo look like the LLM answered when a rule parser did, and would hide rate limits from the evals. The backend already turns any AI failure into 503, so CRUD is unaffected.
 - **Impact:** `ai-service/app/agent.py`, `main.py` (also added `ModelAPIError` -> 502 so an unreachable provider is not a raw 500).
 
+### D-11 · Phase 15 · PostHog loaded lazily; key and host passed as arguments
+- **Context:** `analytics.js` must be unit-testable with `node --test`, where `import.meta.env` does not exist, and must cost nothing without a key.
+- **Chosen:** `initAnalytics(key, host, loader)` is called from `main.jsx` with the Vite env values; `posthog-js` is a dynamic `import()`, so it is only fetched when a key is set (separate chunk). `track()` is a no-op until init finished.
+- **Impact:** the PostHog chunk (389 kB) exists in `dist/` but is never requested without a key.
+
 ## R2.3 Needs human
 - [ ] Review branch `autorun/deploy`; nothing was pushed.
+- [ ] The backend URL `https://oriko9-calc-api.vercel.app` appears in ONE place: `frontend/vercel.json` (rewrite destination). If Vercel gives the API project a different URL, change it there.
 - [ ] Vercel entrypoint is by auto-detection (D-09). If the first build cannot find the app, add a one-line `index.py` re-exporting `app`.
 
 ## R2.4 Action log
@@ -254,3 +260,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ### Phase 14
 - `pydantic-ai-slim[groq]` added (groq 1.7.0), re-locked. `model_from_env`: AI_MODEL > GROQ_API_KEY > offline. `/parse` token check (`secrets.compare_digest`, 401), `/health` open. `ai-service/vercel.json` (fra1; entrypoint by auto-detection, see D-09). `.env.example` and `evals/README.md` documented.
 - Result: ai-service `36 passed` (+7); ruff check and format clean; evals `Accuracy: 26/28 = 92.9%` offline (results.md restored to avoid a latency-only diff); `docker build ai-service` ok, and in the image `GROQ_API_KEY=x` yields `GroqModel`.
+
+### Phase 15
+- `npm install posthog-js`. New `frontend/src/analytics.js` (+ `analytics.test.js`, 3 tests), events wired in `SavedCalculations.jsx`, `AskAi.jsx` (`ai_parse_failed` sends only `{kind}`), `api.js` (`api_unreachable`), `main.jsx` init. `sw.js`: comment/guard that cross-origin (PostHog) is never intercepted. `frontend/vercel.json`: `/api/:path*` rewrite, SPA fallback, `no-cache` for `/sw.js`.
+- Result: `npm test` 44 pass / 0 fail; `npm run build` ok; `npm run e2e` (no key) `18 passed`.

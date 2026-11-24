@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import AskAi from "./AskAi.jsx";
+import { EVENTS, track } from "./analytics.js";
 import {
   createCalculation,
   deleteCalculation,
@@ -121,6 +122,7 @@ export default function SavedCalculations() {
     try {
       const created = await createCalculation(parsed.values);
       setItems((current) => [...current, created]);
+      track(EVENTS.calculationCreated);
       clearSavedDraft();
       setForm({ ...EMPTY_FORM });
     } catch (error) {
@@ -156,6 +158,7 @@ export default function SavedCalculations() {
     try {
       const updated = await updateCalculation(item.id, changes);
       setItems((current) => current.map((row) => (row.id === item.id ? updated : row)));
+      track(EVENTS.calculationUpdated);
       setEditingId(null);
     } catch (error) {
       if (error.kind === "validation") setEditErrors(error.fieldErrors);
@@ -174,6 +177,7 @@ export default function SavedCalculations() {
     try {
       await deleteCalculation(item.id);
       setItems((current) => current.filter((row) => row.id !== item.id));
+      track(EVENTS.calculationDeleted);
       setConfirmId(null);
     } catch (error) {
       if (error.kind === "not_found") {

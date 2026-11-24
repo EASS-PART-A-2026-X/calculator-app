@@ -1,5 +1,7 @@
 // Small client for the backend API. All calls go to same-origin /api (proxied to the backend).
 
+import { EVENTS, track } from "./analytics.js";
+
 const BASE = "/api";
 const TIMEOUT_MS = 8000;
 
@@ -54,6 +56,7 @@ export async function request(path, options = {}, fetchImpl = globalThis.fetch) 
       signal: controller.signal,
     });
   } catch {
+    track(EVENTS.apiUnreachable);
     throw new ApiError("network", "Server unreachable.");
   } finally {
     clearTimeout(timer);
