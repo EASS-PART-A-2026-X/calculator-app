@@ -210,7 +210,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | Phase | Title | Status | Commit | Notes |
 | --- | --- | --- | --- | --- |
 | 12 | Mirror to personal repo | DONE | see git log | actionlint not installed, skipped |
-| 13 | Backend: Postgres + Vercel + token | TODO | | |
+| 13 | Backend: Postgres + Vercel + token | DONE | see git log | |
 | 14 | AI service: Groq + token + Vercel | TODO | | |
 | 15 | Frontend: Vercel + PostHog | TODO | | |
 | 16 | Docs, regression, report (tag `deploy-ready`) | TODO | | |
@@ -218,8 +218,16 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ## R2.2 Decision log
 (numbering continues at D-09)
 
+### D-09 · Phase 13 · Vercel entrypoint by auto-detection
+- **Context:** Vercel must find the FastAPI `app` in `backend/app/main.py`.
+- **Options:** A) `[tool.vercel] entrypoint` in pyproject B) rely on Vercel's FastAPI auto-detection (it looks for `app` in `app/main.py`, `main.py`, `index.py`, ...)
+- **Chosen:** B; `backend/vercel.json` only sets `regions: ["fra1"]`.
+- **Why:** no network docs check was possible offline and the file already matches the conventional layout; fewer settings to explain.
+- **Impact:** if the first Vercel build says "no entrypoint found", add `backend/index.py` with `from app.main import app` (listed under Needs human).
+
 ## R2.3 Needs human
 - [ ] Review branch `autorun/deploy`; nothing was pushed.
+- [ ] Vercel entrypoint is by auto-detection (D-09). If the first build cannot find the app, add a one-line `index.py` re-exporting `app`.
 
 ## R2.4 Action log
 - Created branch `autorun/deploy` from `autorun/ex2-ex3`. Phase definitions read from CLAUDE.md "RUN 2".
@@ -228,3 +236,10 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Added `.github/workflows/mirror.yml`, `docs/DEPLOYMENT.md` (section 1).
 - YAML loads (python yaml). `actionlint` not installed: skipped.
 - Skip-path reasoning: with no secret, `env.MIRROR_TOKEN` is `''`; the notice step runs, checkout and push steps are skipped by their `if`, the job ends green. The token only appears in an env var and the push URL (GitHub masks secrets in logs); nothing echoes it. `MIRROR_REPO` falls back to `Oriko9/calculator-app` via `vars.MIRROR_REPO || '...'`.
+
+### Phase 13
+- `backend/app/db.py`: `normalize_url`, Postgres branch (NullPool, pool_pre_ping, prepare_threshold=None), SQLite unchanged, other schemes raise.
+- `backend/app/ai_client.py`: header `X-Internal-Token` when `AI_SERVICE_TOKEN` set.
+- `uv add "psycopg[binary]>=3.2"` (psycopg 3.3.9), uv.lock updated. `backend/vercel.json` (region fra1).
+- Tests: `tests/test_db.py` (6), 2 token tests in `test_ai.py`.
+- Result: `55 passed`; `ruff check` all passed; `ruff format --check` 11 files formatted; `docker build backend` ok and `import psycopg` + `make_engine('postgres://...')` inside the image prints `psycopg`. compose.yaml still sets `DATABASE_URL: sqlite:////app/data/calculato.db`.
