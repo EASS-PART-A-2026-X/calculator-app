@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EVENTS, track } from "./analytics.js";
 import { createCalculation, parseText } from "./api.js";
 import { OPERATION_SYMBOLS } from "./savedDraft.js";
 
@@ -34,7 +35,9 @@ export default function AskAi({ onSaved }) {
     setSaveError(null);
     try {
       setAnswer(await parseText(text.trim()));
+      track(EVENTS.aiParseSucceeded);
     } catch (caught) {
+      track(EVENTS.aiParseFailed, { kind: caught.kind });
       setError(caught); // the typed text stays in the input
     } finally {
       setAsking(false);
@@ -46,6 +49,7 @@ export default function AskAi({ onSaved }) {
     setSaveError(null);
     try {
       await createCalculation({ operation: answer.operation, a: answer.a, b: answer.b });
+      track(EVENTS.calculationCreated);
       setSaved(true);
       setAnswer(null);
       setText("");

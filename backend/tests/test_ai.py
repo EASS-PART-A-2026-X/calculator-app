@@ -130,3 +130,28 @@ def test_crud_works_while_the_ai_is_down(database_url):
         assert client.patch(f"/calculations/{item_id}", json={"b": 5}).json()["result"] == 6
         assert client.delete(f"/calculations/{item_id}").status_code == 204
         assert client.get("/health").status_code == 200
+
+
+def test_internal_token_header_is_sent_when_configured(database_url, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "secret-for-test")
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("x-internal-token"))
+        return httpx.Response(200, json=GOOD)
+
+    ai = AIClient(base_url="http://ai.test", transport=httpx.MockTransport(handler))
+    ai.parse("what is 15% of 80")
+    assert seen == ["secret-for-test"]
+
+
+def test_internal_token_header_is_absent_when_not_configured(monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append("x-internal-token" in request.headers)
+        return httpx.Response(200, json=GOOD)
+
+    AIClient(base_url="http://ai.test", transport=httpx.MockTransport(handler)).parse("x")
+    assert seen == [False]

@@ -2,10 +2,11 @@
 
 import asyncio
 import os
+import secrets
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 
 from app.agent import build_agent
 from app.offline import Unparseable
@@ -23,7 +24,11 @@ def create_app(agent: Agent | None = None, timeout_seconds: float | None = None)
         return {"status": "ok"}
 
     @app.post("/parse", response_model=ParsedCalculation, tags=["ai"])
-    async def parse(request: ParseRequest) -> ParsedCalculation:
+    async def parse(request: ParseRequest, x_internal_token: str | None = Header(default=None)) -> ParsedCalculation:
+        # Cloud only: when AI_SERVICE_TOKEN is set, only the backend (which knows it) may call us.
+        expected = os.environ.get("AI_SERVICE_TOKEN", "")
+        if expected and not secrets.compare_digest(x_internal_token or "", expected):
+            raise HTTPException(status_code=401, detail="Missing or wrong internal token.")
         try:
             result = await asyncio.wait_for(the_agent.run(request.text), timeout=timeout)
         except Unparseable as error:
@@ -37,6 +42,8 @@ def create_app(agent: Agent | None = None, timeout_seconds: float | None = None)
                 raise HTTPException(status_code=429, detail="The AI model is rate limited. Try again later.") from error
             if error.status_code in (408, 504):
                 raise HTTPException(status_code=504, detail="The AI model timed out.") from error
+            raise HTTPException(status_code=502, detail="The AI model failed.") from error
+        except ModelAPIError as error:  # e.g. the provider could not be reached at all
             raise HTTPException(status_code=502, detail="The AI model failed.") from error
         return result.output
 

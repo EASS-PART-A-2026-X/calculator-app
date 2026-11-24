@@ -28,6 +28,9 @@ class AIClient:
         self.retries = retries
         self.backoff = backoff
         self.transport = transport  # tests pass httpx.MockTransport here
+        # Shared secret for the cloud deployment. Unset locally, so no header is sent.
+        token = os.getenv("AI_SERVICE_TOKEN", "")
+        self.headers = {"X-Internal-Token": token} if token else {}
 
     def parse(self, text: str) -> dict:
         """Return {operation, a, b, explanation}. Raises AIUnavailable or AIRejected."""
@@ -36,7 +39,9 @@ class AIClient:
             if attempt:
                 time.sleep(self.backoff * attempt)  # simple backoff: 0.2s, 0.4s, ...
             try:
-                with httpx.Client(base_url=self.base_url, timeout=self.timeout, transport=self.transport) as client:
+                with httpx.Client(
+                    base_url=self.base_url, timeout=self.timeout, transport=self.transport, headers=self.headers
+                ) as client:
                     response = client.post("/parse", json={"text": text})
             except httpx.HTTPError as error:  # connection refused, timeout, ...
                 last_problem = f"AI service unreachable ({type(error).__name__})"

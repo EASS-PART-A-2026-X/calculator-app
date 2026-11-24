@@ -197,3 +197,90 @@ output (trimmed).
 3. Edit it (change the second number), delete it with the inline confirmation.
 4. `docker compose stop ai-service`: ask again, see "AI assistant unavailable, you can still save calculations manually", your text is kept; save a calculation manually, it still works.
 5. `docker compose down`, `docker compose up --wait`: the data is still there. `docker compose down -v` wipes it.
+
+
+---
+
+# Run 2 — Free cloud deployment
+
+Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
+
+## R2.1 Status
+
+| Phase | Title | Status | Commit | Notes |
+| --- | --- | --- | --- | --- |
+| 12 | Mirror to personal repo | DONE | see git log | actionlint not installed, skipped |
+| 13 | Backend: Postgres + Vercel + token | DONE | see git log | |
+| 14 | AI service: Groq + token + Vercel | DONE | see git log | |
+| 15 | Frontend: Vercel + PostHog | DONE | see git log | |
+| 16 | Docs, regression, report (tag `deploy-ready`) | DONE | see git log | |
+
+## R2.2 Decision log
+(numbering continues at D-09)
+
+### D-09 · Phase 13 · Vercel entrypoint by auto-detection
+- **Context:** Vercel must find the FastAPI `app` in `backend/app/main.py`.
+- **Options:** A) `[tool.vercel] entrypoint` in pyproject B) rely on Vercel's FastAPI auto-detection (it looks for `app` in `app/main.py`, `main.py`, `index.py`, ...)
+- **Chosen:** B; `backend/vercel.json` only sets `regions: ["fra1"]`.
+- **Why:** no network docs check was possible offline and the file already matches the conventional layout; fewer settings to explain.
+- **Impact:** if the first Vercel build says "no entrypoint found", add `backend/index.py` with `from app.main import app` (listed under Needs human).
+
+### D-10 · Phase 14 · Groq default model and no silent fallback
+- **Context:** need a Groq model with tool calling; and what happens when Groq fails.
+- **Options:** A) `llama-3.3-70b-versatile` B) `openai/gpt-oss-20b` C) `openai/gpt-oss-120b`. For failures: fall back to the offline model, or return the error.
+- **Chosen:** B as default (listed in Pydantic AI's `ProductionGroqModelNames`, tool calling supported, light on the free-tier limits); `GROQ_MODEL` overrides. Errors are returned (429/504/502), never replaced by the offline model.
+- **Why:** a silent fallback would make a live demo look like the LLM answered when a rule parser did, and would hide rate limits from the evals. The backend already turns any AI failure into 503, so CRUD is unaffected.
+- **Impact:** `ai-service/app/agent.py`, `main.py` (also added `ModelAPIError` -> 502 so an unreachable provider is not a raw 500).
+
+### D-11 · Phase 15 · PostHog loaded lazily; key and host passed as arguments
+- **Context:** `analytics.js` must be unit-testable with `node --test`, where `import.meta.env` does not exist, and must cost nothing without a key.
+- **Chosen:** `initAnalytics(key, host, loader)` is called from `main.jsx` with the Vite env values; `posthog-js` is a dynamic `import()`, so it is only fetched when a key is set (separate chunk). `track()` is a no-op until init finished.
+- **Impact:** the PostHog chunk (389 kB) exists in `dist/` but is never requested without a key.
+
+## R2.3 Needs human
+- [ ] Review branch `autorun/deploy`; nothing was pushed. Tag `deploy-ready` is local.
+- [ ] Follow `docs/DEPLOYMENT.md`: MIRROR_TOKEN secret, Supabase pooler URL, 3 Vercel projects with env vars, Groq key, PostHog key. No cloud step was run or could be tested here.
+- [ ] Untested against real services: Postgres (only URL/engine logic and the psycopg import), Groq (only model selection), PostHog (fake client), Vercel build/entrypoint, the mirror push itself.
+- [ ] The backend URL `https://oriko9-calc-api.vercel.app` appears in ONE place: `frontend/vercel.json` (rewrite destination). If Vercel gives the API project a different URL, change it there.
+- [ ] Vercel entrypoint is by auto-detection (D-09). If the first build cannot find the app, add a one-line `index.py` re-exporting `app`.
+
+## R2.4 Action log
+- Created branch `autorun/deploy` from `autorun/ex2-ex3`. Phase definitions read from CLAUDE.md "RUN 2".
+
+### Phase 12
+- Added `.github/workflows/mirror.yml`, `docs/DEPLOYMENT.md` (section 1).
+- YAML loads (python yaml). `actionlint` not installed: skipped.
+- Skip-path reasoning: with no secret, `env.MIRROR_TOKEN` is `''`; the notice step runs, checkout and push steps are skipped by their `if`, the job ends green. The token only appears in an env var and the push URL (GitHub masks secrets in logs); nothing echoes it. `MIRROR_REPO` falls back to `Oriko9/calculator-app` via `vars.MIRROR_REPO || '...'`.
+
+### Phase 13
+- `backend/app/db.py`: `normalize_url`, Postgres branch (NullPool, pool_pre_ping, prepare_threshold=None), SQLite unchanged, other schemes raise.
+- `backend/app/ai_client.py`: header `X-Internal-Token` when `AI_SERVICE_TOKEN` set.
+- `uv add "psycopg[binary]>=3.2"` (psycopg 3.3.9), uv.lock updated. `backend/vercel.json` (region fra1).
+- Tests: `tests/test_db.py` (6), 2 token tests in `test_ai.py`.
+- Result: `55 passed`; `ruff check` all passed; `ruff format --check` 11 files formatted; `docker build backend` ok and `import psycopg` + `make_engine('postgres://...')` inside the image prints `psycopg`. compose.yaml still sets `DATABASE_URL: sqlite:////app/data/calculato.db`.
+
+### Phase 14
+- `pydantic-ai-slim[groq]` added (groq 1.7.0), re-locked. `model_from_env`: AI_MODEL > GROQ_API_KEY > offline. `/parse` token check (`secrets.compare_digest`, 401), `/health` open. `ai-service/vercel.json` (fra1; entrypoint by auto-detection, see D-09). `.env.example` and `evals/README.md` documented.
+- Result: ai-service `36 passed` (+7); ruff check and format clean; evals `Accuracy: 26/28 = 92.9%` offline (results.md restored to avoid a latency-only diff); `docker build ai-service` ok, and in the image `GROQ_API_KEY=x` yields `GroqModel`.
+
+### Phase 15
+- `npm install posthog-js`. New `frontend/src/analytics.js` (+ `analytics.test.js`, 3 tests), events wired in `SavedCalculations.jsx`, `AskAi.jsx` (`ai_parse_failed` sends only `{kind}`), `api.js` (`api_unreachable`), `main.jsx` init. `sw.js`: comment/guard that cross-origin (PostHog) is never intercepted. `frontend/vercel.json`: `/api/:path*` rewrite, SPA fallback, `no-cache` for `/sw.js`.
+- Result: `npm test` 44 pass / 0 fail; `npm run build` ok; `npm run e2e` (no key) `18 passed`.
+
+### Phase 16
+- `docs/DEPLOYMENT.md` sections 2-6, README "Live deployment" section with mermaid diagram.
+- Regression: backend `55 passed`, ai-service `36 passed`, ruff check + format clean in both, frontend `44 pass`, build ok, e2e `18 passed` (phase 15). Clean clone of `autorun/deploy` in a temp dir: `docker compose up --build --wait` all three Healthy with no keys; the CI smoke step (extracted from `ci.yml`) ran every stage (UI, health, CRUD, AI parse, AI down), then `docker compose down -v`. Clone and `calculato-*` images removed. (Exit code of the smoke script was piped through `tail`, so success is judged by every stage printing with no curl error.)
+
+## R2.5 Final report
+
+**Delivered:** phases 12-16 DONE, 0 BLOCKED, branch `autorun/deploy`, one commit per phase (plus a docs commit in 16), tag `deploy-ready`. Nothing pushed, `main` untouched.
+
+| Area | Result |
+| --- | --- |
+| Mirror | `.github/workflows/mirror.yml`: skips with a notice when `MIRROR_TOKEN` is unset |
+| Backend | SQLite or Postgres via `DATABASE_URL`; NullPool, pre-ping, `prepare_threshold=None`; sends `X-Internal-Token` |
+| AI service | Groq when `GROQ_API_KEY` set (default `openai/gpt-oss-20b`), token check on `/parse`, offline default; evals still 26/28 offline |
+| Frontend | `vercel.json` (rewrite, SPA fallback, sw no-cache), PostHog no-op without a key |
+| Course rule | Compose still runs from a clean clone with no keys, SQLite and offline model |
+
+**Gaps:** see Needs human. Vercel entrypoint by auto-detection (D-09). Cloud pieces were never exercised live.

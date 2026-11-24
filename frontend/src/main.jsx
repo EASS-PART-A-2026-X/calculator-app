@@ -8,6 +8,7 @@ import { loadPreferences, resetPreferences, savePreferences } from "./preference
 import { activateServiceWorker, loadDraft, registerServiceWorker, saveDraft } from "./pwa.js";
 import { localizeError, translate } from "./i18n.js";
 import SavedCalculations from "./SavedCalculations.jsx";
+import { initAnalytics } from "./analytics.js";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -330,6 +331,8 @@ function App() {
     </main>
   );
 }
+
+initAnalytics(import.meta.env.VITE_POSTHOG_KEY, import.meta.env.VITE_POSTHOG_HOST);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
