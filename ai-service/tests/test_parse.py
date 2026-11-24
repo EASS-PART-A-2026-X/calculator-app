@@ -108,3 +108,57 @@ def test_provider_errors_map_to_http_codes(upstream, expected):
 def test_default_model_is_offline_without_env(monkeypatch):
     monkeypatch.delenv("AI_MODEL", raising=False)
     assert model_from_env().model_name == "offline-rules"
+
+
+# ---- Groq selection (only checks which class is built; no call is made) ----
+
+
+def test_groq_model_is_chosen_when_key_is_set(monkeypatch):
+    from pydantic_ai.models.groq import GroqModel
+
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
+    model = model_from_env()
+    assert isinstance(model, GroqModel)
+    assert model.model_name == "openai/gpt-oss-20b"
+
+
+def test_groq_model_name_can_be_overridden(monkeypatch):
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    assert model_from_env().model_name == "openai/gpt-oss-120b"
+
+
+def test_ai_model_wins_over_groq(monkeypatch):
+    monkeypatch.setenv("AI_MODEL", "ollama:llama3.2")
+    monkeypatch.setenv("GROQ_API_KEY", "test-key-not-real")
+    assert model_from_env() == "ollama:llama3.2"
+
+
+def test_offline_model_when_nothing_is_set(monkeypatch):
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert isinstance(model_from_env(), FunctionModel)
+
+
+# ---- internal token ----
+
+
+def test_parse_needs_no_token_when_disabled(client, monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    assert parse(client, "add 2 and 3").status_code == 200
+
+
+def test_parse_requires_the_token_when_enabled(client, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "s3cret")
+    body = {"text": "add 2 and 3"}
+    assert client.post("/parse", json=body).status_code == 401  # missing
+    assert client.post("/parse", json=body, headers={"X-Internal-Token": "nope"}).status_code == 401  # wrong
+    assert client.post("/parse", json=body, headers={"X-Internal-Token": "s3cret"}).status_code == 200  # right
+
+
+def test_health_stays_open_when_token_is_enabled(client, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "s3cret")
+    assert client.get("/health").status_code == 200

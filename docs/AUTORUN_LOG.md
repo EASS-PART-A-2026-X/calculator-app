@@ -211,7 +211,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | --- | --- | --- | --- | --- |
 | 12 | Mirror to personal repo | DONE | see git log | actionlint not installed, skipped |
 | 13 | Backend: Postgres + Vercel + token | DONE | see git log | |
-| 14 | AI service: Groq + token + Vercel | TODO | | |
+| 14 | AI service: Groq + token + Vercel | DONE | see git log | |
 | 15 | Frontend: Vercel + PostHog | TODO | | |
 | 16 | Docs, regression, report (tag `deploy-ready`) | TODO | | |
 
@@ -224,6 +224,13 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - **Chosen:** B; `backend/vercel.json` only sets `regions: ["fra1"]`.
 - **Why:** no network docs check was possible offline and the file already matches the conventional layout; fewer settings to explain.
 - **Impact:** if the first Vercel build says "no entrypoint found", add `backend/index.py` with `from app.main import app` (listed under Needs human).
+
+### D-10 · Phase 14 · Groq default model and no silent fallback
+- **Context:** need a Groq model with tool calling; and what happens when Groq fails.
+- **Options:** A) `llama-3.3-70b-versatile` B) `openai/gpt-oss-20b` C) `openai/gpt-oss-120b`. For failures: fall back to the offline model, or return the error.
+- **Chosen:** B as default (listed in Pydantic AI's `ProductionGroqModelNames`, tool calling supported, light on the free-tier limits); `GROQ_MODEL` overrides. Errors are returned (429/504/502), never replaced by the offline model.
+- **Why:** a silent fallback would make a live demo look like the LLM answered when a rule parser did, and would hide rate limits from the evals. The backend already turns any AI failure into 503, so CRUD is unaffected.
+- **Impact:** `ai-service/app/agent.py`, `main.py` (also added `ModelAPIError` -> 502 so an unreachable provider is not a raw 500).
 
 ## R2.3 Needs human
 - [ ] Review branch `autorun/deploy`; nothing was pushed.
@@ -243,3 +250,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `uv add "psycopg[binary]>=3.2"` (psycopg 3.3.9), uv.lock updated. `backend/vercel.json` (region fra1).
 - Tests: `tests/test_db.py` (6), 2 token tests in `test_ai.py`.
 - Result: `55 passed`; `ruff check` all passed; `ruff format --check` 11 files formatted; `docker build backend` ok and `import psycopg` + `make_engine('postgres://...')` inside the image prints `psycopg`. compose.yaml still sets `DATABASE_URL: sqlite:////app/data/calculato.db`.
+
+### Phase 14
+- `pydantic-ai-slim[groq]` added (groq 1.7.0), re-locked. `model_from_env`: AI_MODEL > GROQ_API_KEY > offline. `/parse` token check (`secrets.compare_digest`, 401), `/health` open. `ai-service/vercel.json` (fra1; entrypoint by auto-detection, see D-09). `.env.example` and `evals/README.md` documented.
+- Result: ai-service `36 passed` (+7); ruff check and format clean; evals `Accuracy: 26/28 = 92.9%` offline (results.md restored to avoid a latency-only diff); `docker build ai-service` ok, and in the image `GROQ_API_KEY=x` yields `GroqModel`.

@@ -22,3 +22,14 @@ the results file records which model produced the numbers.
 
 The two "hard" cases (`half of 10`, `fifteen plus five`) are expected to fail with the offline parser: it only understands digits.
 They are kept in the dataset on purpose so the score shows a real limitation instead of a perfect 100%.
+
+## Running the evals with Groq locally
+The default run uses the offline model. To measure Groq instead (free tier, rate limited, so expect
+some 429s), export a key in your shell and run the same command. Never put the key in a file.
+
+```powershell
+$env:GROQ_API_KEY = "<your key>"      # optional: $env:GROQ_MODEL = "openai/gpt-oss-120b"
+cd ai-service; uv run python ../evals/run_evals.py
+```
+The results file records which model produced the numbers. Do not commit Groq numbers over the
+offline baseline in `results.md` unless you label them.
