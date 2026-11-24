@@ -24,6 +24,7 @@ jobs:
         if: ${{ env.MIRROR_TOKEN != '' }}
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Force-push HEAD to the mirror
         if: ${{ env.MIRROR_TOKEN != '' }}
