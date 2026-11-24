@@ -174,6 +174,27 @@ cd frontend; npm install; npm run dev                              # terminal 2,
 
 Counts at the time of writing: frontend 41 unit tests and 18 Playwright e2e tests (desktop + mobile), backend 45 tests, ai-service 29 tests.
 
+## Live deployment (optional, free cloud)
+
+The course setup (`docker compose up --build --wait`, SQLite, offline model) needs no keys and is
+unchanged. On top of it, the same code can run in the cloud, switched on only by environment
+variables: Vercel (3 projects), Supabase Postgres, Groq and PostHog. Step-by-step for the human:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+```mermaid
+flowchart LR
+  subgraph Local["Local / Compose (no keys)"]
+    L1[Browser] --> L2[nginx :8501] --> L3[backend :8000] --> L4[(SQLite volume)]
+    L3 --> L5[ai-service :8001<br/>offline model]
+  end
+  subgraph Cloud["Cloud (env vars only)"]
+    C1[Browser] --> C2[Vercel: web] -->|rewrite /api| C3[Vercel: api]
+    C3 --> C4[(Supabase Postgres)]
+    C3 -->|X-Internal-Token| C5[Vercel: ai] --> C6[Groq]
+    C1 -.events.-> C7[PostHog]
+  end
+```
+
 ## Engineering notes: multi-agent experiment and recovery
 
 The app was first built by two GitHub Copilot CLI agents (A and B) working in turns in one shared clone, driven by a local script (`scripts/copilot-loop.ps1`).
