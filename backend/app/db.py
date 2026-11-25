@@ -14,6 +14,7 @@ DEFAULT_DATABASE_URL = "sqlite:///./data/calculato.db"
 
 def normalize_url(url: str) -> str:
     """Accept postgres:// and postgresql:// (what Supabase shows) and use the psycopg 3 driver."""
+    url = url.strip()  # a value pasted into a dashboard often ends with a newline
     for old in ("postgres://", "postgresql://"):
         if url.startswith(old):
             return "postgresql+psycopg://" + url.removeprefix(old)
