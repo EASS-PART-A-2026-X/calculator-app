@@ -106,7 +106,7 @@ npm run build
 npx playwright install chromium
 npm run e2e
 
-# Backend and AI service (45 and 29 tests; no real LLM is ever called)
+# Backend and AI service (55 and 36 tests; no real LLM is ever called)
 cd backend;    uv run pytest -q; uv run ruff check .; uv run ruff format --check .
 cd ai-service; uv run pytest -q; uv run ruff check .; uv run ruff format --check .
 
@@ -172,7 +172,7 @@ cd frontend; npm install; npm run dev                              # terminal 2,
 | CI | `.github/workflows/ci.yml`: lint, frontend, backend, ai-service, e2e, compose-integration |
 | Python 3.14 + uv, FastAPI, Pydantic, SQLModel, React/Vite | `pyproject.toml` files, `.python-version`, `frontend/package.json` |
 
-Counts at the time of writing: frontend 41 unit tests and 18 Playwright e2e tests (desktop + mobile), backend 45 tests, ai-service 29 tests.
+Counts at the time of writing: frontend 44 unit tests and 20 Playwright e2e tests (desktop + mobile), backend 55 tests, ai-service 36 tests.
 
 ## Live deployment (optional, free cloud)
 
@@ -180,6 +180,8 @@ The course setup (`docker compose up --build --wait`, SQLite, offline model) nee
 unchanged. On top of it, the same code can run in the cloud, switched on only by environment
 variables: Vercel (3 projects), Supabase Postgres, Groq and PostHog. Step-by-step for the human:
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Live URL: <https://oriko9-calc-web.vercel.app>
 
 ```mermaid
 flowchart LR
@@ -229,8 +231,8 @@ The app was first built by two GitHub Copilot CLI agents (A and B) working in tu
   - closed all remaining issues with a reason on each.
 
 **Checks performed**
-- Frontend: 41 unit tests (`npm test`), a production build, and 18 Playwright e2e tests on desktop and mobile (`npm run e2e`), all passing.
-- Backend: 45 pytest tests (`cd backend; uv run pytest -q`); ai-service: 29 pytest tests; ruff check and format are clean in both.
+- Frontend: 44 unit tests (`npm test`), a production build, and 20 Playwright e2e tests on desktop and mobile (`npm run e2e`), all passing.
+- Backend: 55 pytest tests (`cd backend; uv run pytest -q`); ai-service: 36 pytest tests; ruff check and format are clean in both.
 - Docker Compose: `docker compose up --build --wait`, then CRUD, AI parse, AI stopped (503, CRUD still works) and data kept across `down`/`up`, verified locally; AI evals 26/28.
 - GitHub Actions CI was green on `main` for the earlier work. The new jobs (e2e, compose-integration) have not run on GitHub yet; every command in them was run locally.
 - `git status` is clean and local `main` matches `origin/main`.
