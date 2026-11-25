@@ -155,6 +155,10 @@ function App() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
     const onKeyDown = (event) => {
+      // Let the user type in form fields without the calculator stealing keys
+      if (event.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) {
+        return;
+      }
       if (/^[0-9.+\-*/()%]$/.test(event.key)) {
         handleInput(event.key);
       } else if (event.key === "Enter" || event.key === "=") {

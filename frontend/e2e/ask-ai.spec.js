@@ -21,6 +21,14 @@ test("ask in words through the real stack, then save the answer", async ({ page 
   await expect(page.getByText("No saved calculations yet.")).toBeVisible();
 });
 
+test("typing in the question field does not drive the calculator", async ({ page }) => {
+  await page.goto("/");
+  await question(page).click();
+  await page.keyboard.type("divide 144 by 12");
+  await expect(question(page)).toHaveValue("divide 144 by 12");
+  await expect(page.getByLabel("Calculator display")).toHaveText("0");
+});
+
 test("text the AI cannot read shows its message, no Retry", async ({ page }) => {
   await page.goto("/");
   await question(page).fill("hello there");
