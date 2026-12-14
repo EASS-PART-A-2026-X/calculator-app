@@ -105,9 +105,10 @@ button:disabled { cursor: not-allowed; }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--muted); }
 .pill-online .dot, .dot-online { background: var(--success); }
 .pill-offline .dot, .dot-offline { background: var(--danger); }
-.history-list { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.history-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; margin: 0; list-style: none; }
 .history-list li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 7px 10px; border-radius: var(--radius-sm); color: var(--text-2); background: var(--raised); font-size: .78rem; }
-.history-list strong { color: var(--accent-text); font-weight: 500; }
+.history-list li span { flex: 1 1 0; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-list strong { color: var(--accent-text); font-weight: 500; overflow-wrap: anywhere; text-align: right; }
 .status-card { margin-top: auto; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .status-card ul { display: grid; gap: 6px; padding: 0; margin: var(--space-2) 0 0; list-style: none; font-size: .82rem; }
 .status-row { display: flex; align-items: center; gap: var(--space-2); }

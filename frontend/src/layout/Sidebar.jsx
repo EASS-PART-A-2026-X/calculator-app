@@ -29,7 +29,7 @@ export default function Sidebar({ history, onClearHistory, preferences, backend,
           <ul className="history-list">
             {history.map((item, index) => (
               <li key={`${item.expression}-${index}`}>
-                <span>{item.expression.replaceAll("*", "×").replaceAll("/", "÷")}</span>
+                <span title={item.expression}>{item.expression.replaceAll("*", "×").replaceAll("/", "÷")}</span>
                 <strong>= {formatResult(item.value, preferences)}</strong>
               </li>
             ))}

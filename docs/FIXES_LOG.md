@@ -24,6 +24,15 @@ across all batches (the next free number is one above the highest in this file; 
 - Why:
 - To change later:
 
+### FD-03 · FIX-02 · Ellipsis for the expression, wrap for the result
+- Context: history rows (flex rows in a grid) were wider than the sidebar because of unbreakable tokens.
+- Options: (a) wrap both parts; (b) ellipsis on the expression, wrap the result; (c) horizontal scroll per row.
+- Choice: (b). `.history-list` gets `grid-template-columns: minmax(0, 1fr)`; the expression `<span>` is `flex: 1 1 0`
+  with `text-overflow: ellipsis` and a `title` with the full text (`Sidebar.jsx`); the result `<strong>` may wrap
+  (`overflow-wrap: anywhere`, right aligned).
+- Why: the result is the part the user needs; the expression is still readable in full via the tooltip.
+- To change later: the two `.history-list` rules in `styles.css`.
+
 ### Action log
 #### FIX-NN
 - Reproduced: <test name> failed with <message>.
@@ -51,7 +60,7 @@ across all batches (the next free number is one above the highest in this file; 
 | Item | Status | Commit |
 | --- | --- | --- |
 | FIX-01 | DONE | (this commit) |
-| FIX-02 | IN PROGRESS | |
+| FIX-02 | DONE | (this commit) |
 | FIX-03 | IN PROGRESS | |
 | FIX-04 | IN PROGRESS | |
 
@@ -83,6 +92,12 @@ across all batches (the next free number is one above the highest in this file; 
 - Checks: `npm test` → 53 pass; `npm run build` OK; `npm run e2e` → 39 passed, 9 skipped (desktop + mobile).
   One earlier full run failed once in `responsive.spec.js` "rail and sidebar reach the bottom..." (Status card not fully
   in viewport); it passes on the base code, alone, twice, and in the next full run, so I treated it as flaky and did not change it.
+
+#### FIX-02
+- Reproduced: e2e `FIX-02: history rows stay inside the sidebar...` failed: row right edge 520.4 > content edge 316.5.
+- Files: `frontend/src/styles.css`, `frontend/src/layout/Sidebar.jsx` (title attribute), `frontend/e2e/layout.spec.js`.
+- Decisions: FD-03.
+- Checks: `npm test` → 53 pass; `npm run build` OK; `npm run e2e` → 40 passed, 10 skipped.
 - Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
 
 ### Report

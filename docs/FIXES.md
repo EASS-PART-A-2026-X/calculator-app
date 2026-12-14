@@ -95,7 +95,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   helper if one is extracted.
 - **Files (likely):** `frontend/src/styles.css`, `frontend/src/Calculator.jsx`, maybe a small helper module.
 
-### FIX-02 · History rows stick out of the sidebar · IN PROGRESS
+### FIX-02 · History rows stick out of the sidebar · DONE (batch 1, see FIXES_LOG)
 - **Seen:** live site, 2026-12-14. The sidebar's content box ends at x=316, the history rows end at x=333 (rows are
   245px wide in a 228px box). The values touch the sidebar edge; in X-ray mode the last digit is clipped
   (`= 1404.5384067…`). The Saved form below is correctly 228px, so the right edges don't line up.

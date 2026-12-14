@@ -33,3 +33,24 @@ for (const { name, width, height } of SIZES) {
     expect(atEnd).toBe(true);
   });
 }
+
+test("FIX-02: history rows stay inside the sidebar and the result is not clipped", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.keyboard.type("123456789*987654321+123456789*987654321"); // 39 characters
+  await page.keyboard.press("Enter");
+  const row = page.locator(".history-list li").first();
+  await expect(row).toContainText("=");
+  const { rowRight, contentRight } = await page.evaluate(() => {
+    const sidebar = document.querySelector(".sidebar");
+    const box = sidebar.getBoundingClientRect();
+    const style = getComputedStyle(sidebar);
+    return {
+      rowRight: document.querySelector(".history-list li").getBoundingClientRect().right,
+      contentRight: box.right - parseFloat(style.paddingRight),
+    };
+  });
+  expect(rowRight).toBeLessThanOrEqual(contentRight + 0.5);
+  const clipped = await row.locator("strong").evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(clipped).toBe(false);
+});
