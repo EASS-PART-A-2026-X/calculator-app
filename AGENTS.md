@@ -21,9 +21,9 @@ so keep code simple and small. Prefer clarity over cleverness.
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Redesign + X-ray learning layer (Run 3, in progress):** plan and spec in `docs/AUTORUN_PLAN.md`
-   (section "RUN 3", phases 17–24), log in `docs/AUTORUN_LOG.md`. Approved mockup:
-   https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
+0. **Redesign + X-ray learning layer (Run 3): code complete on branch `autorun/redesign`, tag `redesign-ready`.**
+   Owner still has to push, open the PR, wait for CI and merge. Plan and spec: `docs/AUTORUN_PLAN.md` (phases 17–24),
+   log: `docs/AUTORUN_LOG.md`. Approved mockup: https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.
@@ -60,7 +60,7 @@ browser → oriko9-calc-web (Vercel, static Vite build; rewrites /api/* → back
 
 | Path | What |
 | --- | --- |
-| `frontend/` | React UI. `src/api.js` (fetch client, `ApiError` kinds), `src/SavedCalculations.jsx` (CRUD panel), `src/AskAi.jsx`, `src/analytics.js` (PostHog, no-op without key). Unit tests `src/*.test.js`, Playwright `e2e/` |
+| `frontend/` | React UI. `src/main.jsx` (App composes regions), `src/layout/` (Rail, Sidebar, TopBar, ServiceStatus, health polling), `src/Calculator.jsx`, `src/SavedCalculations.jsx` (CRUD panel, in the sidebar), `src/AskAi.jsx` + `src/Message.jsx` (chat), `src/xray/` (X-ray store, hook, inspector panel), `src/api.js` (fetch client, `ApiError` kinds, logs every call to X-ray), `src/analytics.js` (PostHog, no-op without key; also feeds X-ray). Unit tests `src/*.test.js` and `src/xray/*.test.js`, Playwright `e2e/` |
 | `backend/` | `app/main.py` (routes, `create_app`), `app/models.py` (schemas), `app/db.py` (SQLite or Postgres from `DATABASE_URL`), `app/ai_client.py` (timeout, retry, 503 mapping). Tests in `tests/` |
 | `ai-service/` | `app/agent.py` (model selection), `app/offline.py` (rule parser + tool), `app/main.py` (`/parse`, error mapping, optional token check) |
 | `evals/` | Dataset, runner, measured results (26/28 offline) |
@@ -152,6 +152,11 @@ After changing env vars, redeploy both projects.
 - Vercel may ask the owner for an email verification code on deploys. Agents must leave codes and passwords to him.
 
 ---
+
+- **X-ray hooks are in `api.js` and `analytics.js`.** Any new fetch must go through `request()` so it shows in the Network log. The health poll deliberately does not (`checkHealth`), or it would flood the log and fire `api_unreachable`.
+- **e2e selectors depend on accessible names** (list in `docs/AUTORUN_PLAN.md`, Run 3 rules). Rail buttons are named `Calculator`, `Saved`, `Ask the bot`, `X-ray mode`, `Settings`; keep them from clashing with `Ask` / `Save` (exact matches) and digit keys.
+- **`npm test` lists its globs** (`src/*.test.js src/xray/*.test.js`): a test in a new folder must be added to the script.
+- Google Fonts load from a `<link>` in `index.html`; the service worker never intercepts cross-origin requests, and the CSS has system-font fallbacks for offline use.
 
 ## 8. Related places
 - Open-source work: `C:\Users\ori\PR PROJECT` (its own `CLAUDE.md`, `research/evidence.md`).

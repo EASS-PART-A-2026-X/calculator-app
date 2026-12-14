@@ -47,9 +47,25 @@ Optional settings (ports, a real model) are listed in [.env.example](.env.exampl
 | "AI assistant unavailable" | `docker compose ps ai-service`; saving calculations manually still works meanwhile |
 | Want a clean database | `docker compose down -v` |
 
-## Original calculator
+## The app
 
-![Calculator UI](docs/screenshot.png)
+![Calculator UI: rail, sidebar with history and saved list, calculator and chat](docs/screenshots/redesign-1280.png)
+
+## Design and X-ray mode
+
+The UI is a chat-app layout: an icon **rail**, a **sidebar** (this browser's history, the saved list from the
+server, and a status card with one dot per service), the **calculator**, and a chat-style **Ask the bot** panel.
+On phones the rail becomes a bottom tab bar and the regions stack. Screenshots at 390, 768 and 1280 px are in
+[docs/screenshots/](docs/screenshots/).
+
+**X-ray mode** (the eye icon in the rail) makes the invisible parts of a frontend visible:
+
+- dashed outlines and tags show which component is which and its current state (`Calculator · typing`, `SavedCalculations · loading`, ...);
+- the inspector lists every request the page sends to the backend (method, path, status, milliseconds) and every analytics event;
+- it costs nothing while off: no panel is rendered and nothing polls.
+
+Demo: switch X-ray on, save a calculation and watch `POST /api/calculations 201` appear. Then run
+`docker compose stop ai-service`, ask the bot something and watch `POST /api/ai/parse 503` appear while saving by hand still works.
 
 ## Features
 
@@ -68,7 +84,7 @@ The expression calculator itself runs entirely in the browser; the saved-calcula
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | React UI, expression engine, unit tests (`src/*.test.js`), Playwright e2e tests (`e2e/`) |
+| `frontend/` | React UI (`src/layout/` app shell, `src/xray/` X-ray mode), expression engine, unit tests (`src/**/*.test.js`), Playwright e2e tests (`e2e/`) |
 | `backend/` | FastAPI CRUD API for saved calculations, persisted in SQLite, plus `POST /ai/parse` (see [backend/README.md](backend/README.md)) |
 | `ai-service/` | Pydantic AI agent behind `POST /parse` (see [ai-service/README.md](ai-service/README.md)) |
 | `evals/` | Dataset, runner and measured results for the AI parser (see [evals/README.md](evals/README.md)) |

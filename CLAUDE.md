@@ -4,8 +4,7 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
 
 @AGENTS.md
 
-**Current run: Run 3 (redesign + X-ray), phases 17–24 in `docs/AUTORUN_PLAN.md`.**
-Start with: "Read CLAUDE.md, AGENTS.md and docs/AUTORUN_LOG.md, then run Run 3 to the end."
+**Run 3 (redesign + X-ray, phases 17–24) is complete on branch `autorun/redesign` (tag `redesign-ready`); the owner pushes and merges.**
 
 Claude Code specifics:
 - `.claude/settings.json` (local, not committed) allows uv/npm/docker/git commands and denies `git push`,
