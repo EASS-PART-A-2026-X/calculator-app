@@ -47,6 +47,19 @@ across all batches (the next free number is one above the highest in this file; 
 - Choice: deleted it from `frontend/src/i18n.js` (en and de). The status line keeps `Ready to calculate.` (separate key).
 - To change later: re-add the key and use it in `Calculator.jsx`.
 
+### FD-06 · FIX-04 · Container query decides when the chat list fills the height
+- Context: with `align-items: stretch` the panels are equal side by side, but the chat list also has to keep its own
+  height (200–360px) when the row wraps (phone, narrow window, X-ray on), and CSS cannot tell "wrapped" directly.
+- Options: (a) `contain: size` on the list (loses the 360px growth when wrapped); (b) JS that measures; (c) a container
+  query on `.main-row` at 580px (card 300 + gap 20 + chat 260).
+- Choice: (c). `.main-row` is `container-type: inline-size` and `@media (min-width: 768px) { @container (min-width: 580px)
+  { .chat-list { flex: 1 1 0; max-height: none } } }`. The 768px media query matches the phone rule that forces the
+  card to a full-width line. `align-items: flex-start` was removed (default stretch).
+- Why: pure CSS, no JS; with `flex-basis: 0` the list adds only its 200px minimum to the panel's natural height, so a long
+  conversation scrolls inside the list and never makes the panel taller than the calculator (checked with 8 answers:
+  both 645.5px, list scrolls; with X-ray on the row wraps and the list is back to 360px).
+- To change later: the 580px value if the card width (300px) or the chat `flex-basis` (260px) changes.
+
 ### Action log
 #### FIX-NN
 - Reproduced: <test name> failed with <message>.
@@ -76,7 +89,7 @@ across all batches (the next free number is one above the highest in this file; 
 | FIX-01 | DONE | (this commit) |
 | FIX-02 | DONE | (this commit) |
 | FIX-03 | DONE | (this commit) |
-| FIX-04 | IN PROGRESS | |
+| FIX-04 | DONE | (this commit) |
 
 ### Decisions
 ### FD-01 · FIX-01 · Font steps and thresholds
@@ -120,6 +133,13 @@ across all batches (the next free number is one above the highest in this file; 
   `frontend/src/i18n.js`, `frontend/e2e/calculator.spec.js`.
 - Decisions: FD-04, FD-05. The existing e2e `an empty display has no hint text` is unchanged and still passes.
 - Checks: `npm test` → 54 pass; `npm run build` OK; `npm run e2e` → 42 passed, 10 skipped.
+
+#### FIX-04
+- Reproduced: e2e `FIX-04: side by side...` failed: height difference 259px (limit 2px).
+- Files: `frontend/src/styles.css`, `frontend/e2e/layout.spec.js`.
+- Decisions: FD-06. The e2e uses `expect.poll` because the first full run failed once (heights read mid-layout);
+  after that, two full runs were green.
+- Checks: `npm test` → 54 pass; `npm run build` OK; `npm run e2e` → 43 passed (twice), desktop + mobile.
 - Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
 
 ### Report

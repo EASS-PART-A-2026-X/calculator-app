@@ -119,7 +119,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   e2e: after typing `12+3` the display contains `= 15` and does not contain `Ready to calculate`.
 - **Files (likely):** `frontend/src/Calculator.jsx`, `frontend/src/calculator.js` (+ its test).
 
-### FIX-04 · The Ask the bot panel is shorter than the calculator · IN PROGRESS
+### FIX-04 · The Ask the bot panel is shorter than the calculator · DONE (batch 1, see FIXES_LOG)
 - **Seen:** live site, 2026-12-14, widths 1024–1366: calculator card 645px tall, chat panel 368–388px, leaving an
   empty area under the chat panel.
 - **Cause:** `.main-row { align-items: flex-start }`.

@@ -54,3 +54,18 @@ test("FIX-02: history rows stay inside the sidebar and the result is not clipped
   const clipped = await row.locator("strong").evaluate((el) => el.scrollWidth > el.clientWidth);
   expect(clipped).toBe(false);
 });
+
+test("FIX-04: side by side, the chat panel is as tall as the calculator; on a phone it keeps its own height", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+  const height = (selector) => page.locator(selector).evaluate((el) => el.getBoundingClientRect().height);
+  // poll: web fonts and the first layout pass can still move things for a moment
+  await expect.poll(async () => Math.abs((await height(".calculator-card")) - (await height(".chat-panel")))).toBeLessThanOrEqual(2);
+  // the chat list took the extra room
+  expect(await height(".chat-list")).toBeGreaterThan(360);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => height(".chat-list")).toBeLessThanOrEqual(360);
+  expect(await height(".chat-list")).toBeGreaterThanOrEqual(200);
+});

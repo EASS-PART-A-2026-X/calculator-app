@@ -119,7 +119,7 @@ button:disabled { cursor: not-allowed; }
 .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
 .topbar h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; line-height: var(--line-height-tight); }
 .topbar-sub { margin: 4px 0 0; color: var(--muted); font-size: .88rem; }
-.main-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.main-row { display: flex; flex-wrap: wrap; gap: var(--space-5); container-type: inline-size; }
 
 /* Cards */
 .calculator-card, .chat-panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
@@ -199,6 +199,13 @@ button:disabled { cursor: not-allowed; }
 .ask-ai h3 { font-size: 1.05rem; font-weight: 600; }
 .chat-hint { margin: 4px 0 var(--space-4); color: var(--muted); font-size: .82rem; }
 .chat-list { display: flex; min-height: 200px; max-height: 360px; flex-direction: column; gap: var(--space-4); padding: var(--space-1) 0; overflow-y: auto; }
+/* Side by side (card 300 + gap 20 + chat 260 = 580px of row): the chat list fills the height the calculator sets.
+   When the row wraps, the list keeps its own height (min 200, max 360 above). */
+@media (min-width: 768px) {
+  @container (min-width: 580px) {
+    .chat-list { flex: 1 1 0; max-height: none; }
+  }
+}
 .chat-empty { margin: auto; color: var(--muted); font-size: .85rem; }
 .msg { display: flex; gap: var(--space-2); }
 .msg-user { justify-content: flex-end; }
