@@ -47,9 +47,25 @@ Optional settings (ports, a real model) are listed in [.env.example](.env.exampl
 | "AI assistant unavailable" | `docker compose ps ai-service`; saving calculations manually still works meanwhile |
 | Want a clean database | `docker compose down -v` |
 
-## Original calculator
+## The app
 
-![Calculator UI](docs/screenshot.png)
+![Calculator UI: rail, sidebar with history and saved list, calculator and chat](docs/screenshots/redesign-1280.png)
+
+## Design and X-ray mode
+
+The UI is a chat-app layout: an icon **rail**, a **sidebar** (this browser's history, the saved list from the
+server, and a status card with one dot per service), the **calculator**, and a chat-style **Ask the bot** panel.
+On phones the rail becomes a bottom tab bar and the regions stack. Screenshots at 390, 768 and 1280 px are in
+[docs/screenshots/](docs/screenshots/).
+
+**X-ray mode** (the eye icon in the rail) makes the invisible parts of a frontend visible:
+
+- dashed outlines and tags show which component is which and its current state (`Calculator · typing`, `SavedCalculations · loading`, ...);
+- the inspector lists every request the page sends to the backend (method, path, status, milliseconds) and every analytics event;
+- it costs nothing while off: no panel is rendered and nothing polls.
+
+Demo: switch X-ray on, save a calculation and watch `POST /api/calculations 201` appear. Then run
+`docker compose stop ai-service`, ask the bot something and watch `POST /api/ai/parse 503` appear while saving by hand still works.
 
 ## Features
 
@@ -68,7 +84,7 @@ The expression calculator itself runs entirely in the browser; the saved-calcula
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | React UI, expression engine, unit tests (`src/*.test.js`), Playwright e2e tests (`e2e/`) |
+| `frontend/` | React UI (`src/layout/` app shell, `src/xray/` X-ray mode), expression engine, unit tests (`src/**/*.test.js`), Playwright e2e tests (`e2e/`) |
 | `backend/` | FastAPI CRUD API for saved calculations, persisted in SQLite, plus `POST /ai/parse` (see [backend/README.md](backend/README.md)) |
 | `ai-service/` | Pydantic AI agent behind `POST /parse` (see [ai-service/README.md](ai-service/README.md)) |
 | `evals/` | Dataset, runner and measured results for the AI parser (see [evals/README.md](evals/README.md)) |
@@ -196,6 +212,16 @@ flowchart LR
     C1 -.events.-> C7[PostHog]
   end
 ```
+
+## Open-source contributions (EVIDENCE)
+
+Course requirement: 3 personal PRs merged into official repositories with more than 10,000 stars on the day the PR was opened. All three are merged.
+
+| # | Student / GitHub | Repo | License | Stars (date checked) | PR | Contribution | Merge commit | Status |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Ori / [@oriko9](https://github.com/oriko9) | [symfony/symfony](https://github.com/symfony/symfony) | [MIT](https://github.com/symfony/symfony/blob/6.4/LICENSE) | 31,459 (2026-11-19, PR opened same day) | [#68289](https://github.com/symfony/symfony/pull/68289) | Native-speaker review of 37 flagged Hebrew (he) Form/Validator translations; 4 wording fixes + 5 fixes to already-reviewed strings (Fix #64499) | [d3ef714](https://github.com/symfony/symfony/commit/d3ef71457acd3a2185a5628e675a0d8b90657cae) | ✅ Merged 2026-11-19 by nicolas-grekas |
+| 2 | Ori / [@oriko9](https://github.com/oriko9) | [filamentphp/filament](https://github.com/filamentphp/filament) | [MIT](https://github.com/filamentphp/filament/blob/4.x/LICENSE.md) | 32,552 (2026-11-24, PR opened same day) | [#21101](https://github.com/filamentphp/filament/pull/21101) | Added 208 missing Hebrew (he) translations (incl. new MFA and email-change files) + 3 fixes | [1824de0](https://github.com/filamentphp/filament/commit/1824de0f728942931ecc0359b33350133549f7c3) | ✅ Merged 2026-11-24 by danharrin |
+| 3 | Ori / [@oriko9](https://github.com/oriko9) | [usememos/memos](https://github.com/usememos/memos) | [MIT](https://github.com/usememos/memos/blob/main/LICENSE) | 64,670 (2026-11-24, PR opened same day) | [#6635](https://github.com/usememos/memos/pull/6635) | Translated 46 Hebrew strings still in English (usage limits, move up/down) + 3 fixes | [fe700aa](https://github.com/usememos/memos/commit/fe700aa90f4bcff5540b47d53dbd55a97dcee17e) | ✅ Merged 2026-11-26 by boojack |
 
 ## Engineering notes: multi-agent experiment and recovery
 

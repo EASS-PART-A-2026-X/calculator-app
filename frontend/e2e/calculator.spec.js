@@ -37,3 +37,9 @@ test("shows a divide-by-zero error and recovers", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Calculator display")).toHaveText("0");
 });
+
+test("an empty display has no hint text (the status line already says Ready)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("status", { name: "Ready status" })).toContainText("Ready to calculate");
+  await expect(page.locator(".display")).not.toContainText("Ready to calculate");
+});

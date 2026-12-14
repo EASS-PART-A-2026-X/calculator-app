@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EVENTS, initAnalytics, track } from "./analytics.js";
+import { getSnapshot, resetXray } from "./xray/xrayStore.js";
 
 test("no key: init does nothing and track is a safe no-op", async () => {
   let loaded = false;
@@ -36,4 +37,11 @@ test("with a key: init uses the default EU host and track forwards the event", a
     ["init", "phc_test", "https://eu.i.posthog.com"],
     ["capture", "ai_parse_failed", { kind: "server" }],
   ]);
+});
+
+test("X-ray sees every event, even when PostHog has no key", () => {
+  resetXray();
+  track(EVENTS.aiParseFailed, { kind: "server" });
+  assert.deepEqual(getSnapshot().events[0].name, "ai_parse_failed");
+  assert.deepEqual(getSnapshot().events[0].props, { kind: "server" });
 });

@@ -284,3 +284,98 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | Course rule | Compose still runs from a clean clone with no keys, SQLite and offline model |
 
 **Gaps:** see Needs human. Vercel entrypoint by auto-detection (D-09). Cloud pieces were never exercised live.
+
+# Run 3 — Redesign + X-ray
+
+## R3.1 Status
+
+| Phase | Status |
+| --- | --- |
+| 17 | DONE |
+| 18 | DONE |
+| 19 | DONE |
+| 20 | DONE |
+| 21 | DONE |
+| 22 | DONE |
+| 23 | DONE |
+| 24 | DONE |
+
+## R3.2 Decision log
+- D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
+- D-13: Run 3 runs one phase per owner "go" (global workflow rule), not unattended.
+- D-14: User said "go till the end": phases 18–24 run without pausing (overrides D-13 for this run).
+- D-15: Light theme removed (spec is dark-only; light theme is out of scope). Fonts loaded by `<link>` in index.html instead of CSS `@import`.
+- D-16: Old token names kept as aliases of the new tokens in phase 18; removed when the stylesheet is rewritten in phase 19.
+- D-17: Calculator logic moved to `Calculator.jsx`; history and preferences state stay in `App` (shared with the sidebar). `App` only composes regions.
+- D-18: Backend status uses a new `checkHealth()` in `api.js` that is NOT built on `request()`, so a failed poll does not fire `api_unreachable`. AI status = outcome of the last Ask (422 counts as online); no extra AI calls.
+- D-19: The chat saves bump a `refreshKey` so `SavedCalculations` reloads (instead of AskAi living inside it).
+- D-20: Old status line (`status-message`) kept inside the calculator card (it carries i18n and offline state); old per-card header and status dot removed, the top bar pill replaces them. Legacy token aliases removed (D-16 done).
+- D-21: Chat panel = `AskAi.jsx` (state, composer) + `Message.jsx` (`UserMessage`, `BotMessage`). 422 bubbles also get `role="alert"` (the existing e2e test requires it) but no Retry. Old error bubbles are dropped when a new attempt starts, so there is at most one alert. Messages are in memory only. "Edit numbers" goes through `App` (`prefill`) to the create form.
+- D-22: Network error text in the Saved panel is now "Can't reach the server. Your input is kept." (spec); the two e2e assertions that matched "Server unreachable" were updated in the same phase. The chat's own network message is unchanged.
+- D-23: X-ray store records requests/states/events always (small bounded lists, so switching on shows what just happened); only subscribing and rendering are gated by the toggle. `App` reads the flag with `useSyncExternalStore(subscribe, isOn)`, so it re-renders only when the flag flips.
+- D-24: The outline tag text comes from `useXrayState`, which returns the same `Component · state` string it reported to the store (so tag and panel never disagree). Health polling is not logged in X-ray (D-18).
+- D-25: `npm test` script now also matches `src/xray/*.test.js`.
+- D-26: Responsive/accessibility checks are automated in `e2e/responsive.spec.js` (no horizontal overflow at 390/768/1280 with X-ray on and off; every button/select/input/summary >= 44px at 390 px; checkboxes are exempt because their 44px label is the target). Screenshots only with `SCREENSHOTS=1`.
+- D-27: White text on the danger red is about 3.5:1, so danger buttons use the dark `--deep` text instead.
+
+## R3.4 Action log
+
+### Phase 17
+- `git fetch`; switched to new `autorun/redesign` from `origin/main` carrying the uncommitted README change; no conflicts, no stash needed.
+- `.gitignore`: added `.claude/` and `*.code-workspace`. Committed README, AGENTS.md, CLAUDE.md, docs/AUTORUN_PLAN.md, log.
+
+### Phase 18
+- `styles.css`: new tokens (canvas, surface, raised, hover, deep, line, text, text-2, muted, accent, accent-text, success, warning, danger) and font tokens (Inter, JetBrains Mono); legacy names aliased; light theme block and background glow removed; hard-coded pinks replaced by `--danger`.
+- `index.html`: Google Fonts link (Inter, JetBrains Mono, system fallbacks), theme-color `#0f1115`.
+- Result: `npm test` 44 pass; `npm run build` ok; `npm run e2e` 20 passed (desktop + mobile).
+
+### Phase 19
+- New `src/layout/` (`Rail`, `Sidebar`, `TopBar`, `ServiceStatus`, `useHealth`), `src/Calculator.jsx`; `main.jsx` now composes regions; `SavedCalculations` in the sidebar (logic unchanged apart from `refreshKey`); `AskAi` in Main (old form, restyled next phase). Grid layout: 4 regions >=1024, rail + stacked 768-1023, bottom tab bar <768. Stylesheet rewritten on the new tokens.
+- Result: `npm test` 45 pass; build ok; `npm run e2e` 20 passed unchanged (desktop + mobile).
+
+### Phase 20
+- Chat-style Ask the bot per spec (bubbles, BOT pill, Save / Edit numbers, 422 warning, 503 alert + Retry, text kept on failure, auto-scroll).
+- New e2e `Edit numbers copies the bot's reading into the create form`.
+- Result: `npm test` 45 pass; build ok; `npm run e2e` ask-ai 10 passed (all 20 earlier tests still pass: full run 20 passed before the new test).
+
+### Phase 21
+- `SavedCalculations.jsx`: error banners moved to the top of the panel (`role="alert"`, danger tint, Retry); loading = 4 skeleton rows of varying width, `aria-busy`, actions disabled; empty state = icon tile, title, help line, button. Reduced motion: the global rule removes the pulse.
+- e2e: 2 assertions updated (D-22); new test for the loading state.
+- Result: `npm test` 45 pass; `npm run e2e` 22 passed before the new test, saved-calculations spec 8 passed after it.
+
+### Phase 22
+- New `src/xray/` (`xrayStore.js`, `useXrayState.js`, `XrayPanel.jsx`); `api.js` logs every request (status, `ERR`, `TIMEOUT`, ms); `analytics.js` `track()` also calls `logEvent`; hooks in Calculator (idle/typing/error), History (n items), SavedCalculations (loading/ready/empty/error), AskAi (ready/asking/error); Rail toggle `X-ray mode` (`aria-pressed`); dashed success outlines + mono tags; inspector column with sections Components and state / Network / Analytics events and the 503 tip.
+- Tests: `xrayStore.test.js` (5), +1 in `api.test.js`, +1 in `analytics.test.js`; e2e `xray.spec.js` (toggle, `POST /api/calculations 201`, off hides it; AI 503 visible).
+- Result: `npm test` 52 pass; build ok; `npm run e2e` 28 passed (desktop + mobile).
+
+### Phase 23
+- Screenshots `docs/screenshots/redesign-390.png`, `-768.png`, `-1280.png`, `-xray.png` (viewed: layout stacks as specced, rail becomes bottom bar on 390).
+- Fixes: min-height 44px for controls on phones/touch screens; X-ray tags no longer overlap sidebar titles; danger buttons use dark text (D-27). Global `:focus-visible` ring (accent-text) on every control. Muted text `#9aa0ac` on surface `#16181d` is above 4.5:1.
+- Result: `npm run e2e` 32 passed (desktop + mobile; includes the 3 overflow tests and the touch-target test).
+
+### Phase 24
+- README: new "The app" screenshot (old `docs/screenshot.png` removed) and "Design and X-ray mode" section with the 503 demo; layout row updated. AGENTS.md: status, repo layout, new gotchas. CLAUDE.md: Run 3 marked complete.
+- Regression: backend `55 passed`, ruff check + format clean; ai-service `36 passed`, ruff check + format clean; frontend `npm test` 52 pass, build ok, `npm run e2e` 32 passed (desktop + mobile). Clean clone of `autorun/redesign` in a temp dir: `docker compose up --build --wait` all three Healthy with no keys; smoke steps from `ci.yml` (UI, health, create, update, AI parse, AI down gives 503, delete, empty list) all passed; `docker compose down -v`, clone and `calculato-*` images removed. Evals not re-run (ai-service untouched).
+
+## R3.5 Final report
+
+**Delivered:** phases 17-24 DONE, 0 BLOCKED, branch `autorun/redesign`, one commit per phase, local tag `redesign-ready`. Nothing pushed, `main` untouched.
+
+| Area | Result |
+| --- | --- |
+| Design | New tokens, Inter + JetBrains Mono, rail / sidebar / main / inspector grid, mobile bottom tab bar |
+| Ask the bot | Chat bubbles, Save / Edit numbers, 422 warning, 503 alert + Retry, text kept |
+| States | 4-row skeleton, empty tile, top error banner with Retry |
+| X-ray | Store + hook + inspector: component state, network log, analytics events; zero render cost when off |
+| Tests | frontend unit 44 -> 52, e2e 20 -> 32 (X-ray, loading, Edit numbers, overflow, touch targets) |
+| Course rule | Compose from a clean clone still works with no keys; backend and ai-service untouched |
+
+**Needs human:** push `autorun/redesign`, open the PR, wait for CI green, merge with "Create a merge commit" (the mirror then redeploys Vercel). Look at the live page once: Google Fonts and the `/api/health` rewrite on Vercel were never exercised live. Two e2e assertions changed text (D-22). Updating the old screenshot reference in the Discord/course posts is up to you.
+
+## R3.6 Follow-up: four UI fixes (after the final report)
+- Rail and sidebar: both are now grid items that stretch to the full page height. The rail keeps its icons in a sticky inner column (`.rail-inner`, small JSX wrapper). The sidebar is no longer sticky and scrolling on its own: it grows with the page, so its background reaches the bottom and the Status card (`margin-top: auto`) is never cut off. The X-ray inspector got the same treatment (min-height 100vh, no sticky). Mobile bottom bar keeps working through `.rail-inner`.
+- Sidebar heading: "History" on one line (`white-space: nowrap`) with "this browser" as a muted second line, next to the count and Clear.
+- X-ray tag: "1 item" / "n items".
+- Calculator: the hint inside the display is empty when there is no expression (the status line keeps "Ready to calculate"). Note: with an expression typed, the hint still reads "Ready to calculate", as before; say so if that should go too.
+- New e2e: rail and sidebar height equals page height at 1280x500 and the Status card can be scrolled fully into view, History heading is one line; singular tag; no hint in an empty display.
+- Result: `npm test` 52 pass; build ok; `npm run e2e` 37 passed (desktop + mobile).

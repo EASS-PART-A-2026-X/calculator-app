@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import AskAi from "./AskAi.jsx";
 import { EVENTS, track } from "./analytics.js";
 import {
   createCalculation,
@@ -16,13 +15,14 @@ import {
   OPERATION_SYMBOLS,
   saveSavedDraft,
 } from "./savedDraft.js";
+import { useXrayState } from "./xray/useXrayState.js";
 
 // Cross-field errors (e.g. "cannot divide by zero") arrive without a field; they belong to the second number.
 const OPERATIONS = Object.keys(OPERATION_SYMBOLS);
 
 // One clear message per error kind.
 function messageFor(error) {
-  if (error.kind === "network") return "Server unreachable. Check that the backend is running, then retry.";
+  if (error.kind === "network") return "Can't reach the server. Your input is kept.";
   if (error.kind === "validation") return "Please fix the highlighted fields.";
   if (error.kind === "not_found") return "That calculation no longer exists.";
   return error.message || "The server had a problem. Please retry.";
@@ -68,7 +68,7 @@ function OperationSelect({ id, label, value, onChange, disabled, error }) {
   );
 }
 
-export default function SavedCalculations() {
+export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -98,9 +98,18 @@ export default function SavedCalculations() {
     }
   };
 
+  // Loads on mount, and again whenever the chat saves something (refreshKey changes).
   useEffect(() => {
     load();
-  }, []);
+  }, [refreshKey]);
+
+  // "Edit numbers" in the chat fills the create form with the bot's reading and focuses it.
+  useEffect(() => {
+    if (!prefill) return;
+    setForm({ a: String(prefill.a), operation: prefill.operation, b: String(prefill.b) });
+    setFieldErrors({});
+    firstInput.current?.focus();
+  }, [prefill]);
 
   // Keep the draft while the user types; it is cleared only after a successful save.
   useEffect(() => {
@@ -194,11 +203,32 @@ export default function SavedCalculations() {
   const setField = (name) => (value) => setForm((current) => ({ ...current, [name]: value }));
   const setEditField = (name) => (value) => setEditForm((current) => ({ ...current, [name]: value }));
 
-  return (
-    <section className="saved-panel" aria-labelledby="saved-title">
-      <h2 id="saved-title">Saved calculations</h2>
+  const xrayTag = useXrayState("SavedCalculations", loading ? "loading" : loadError ? "error" : items.length ? "ready" : "empty");
 
-      <AskAi onSaved={load} />
+  return (
+    <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations" data-xray={xrayTag}>
+      <h2 id="saved-title" className="side-title">Saved · server</h2>
+
+      {/* Error banners sit at the top of the panel; the form below keeps its values. */}
+      {!loading && loadError && (
+        <div className="saved-error banner" role="alert">
+          <p>{messageFor(loadError)}</p>
+          <button type="button" onClick={load}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {formError && (
+        <div className="saved-error banner" role="alert">
+          <p>{messageFor(formError)}</p>
+          {formError.kind !== "validation" && (
+            <button type="button" onClick={submitCreate} disabled={disabled}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       <form className="saved-form" onSubmit={submitCreate} noValidate>
         <Field id="new-a" label="First number" value={form.a} onChange={setField("a")} error={fieldErrors.a} disabled={busy} inputRef={firstInput} />
@@ -209,37 +239,23 @@ export default function SavedCalculations() {
         </button>
       </form>
 
-      {formError && (
-        <div className="saved-error" role="alert">
-          <p>{messageFor(formError)}</p>
-          {formError.kind !== "validation" && (
-            <button type="button" onClick={submitCreate} disabled={disabled}>
-              Retry
-            </button>
-          )}
-        </div>
-      )}
-
       {loading && (
         <ul className="saved-list" aria-busy="true" aria-label="Loading saved calculations">
-          {[1, 2, 3].map((n) => (
-            <li key={n} className="saved-skeleton" data-testid="skeleton-row" />
+          {[90, 70, 82, 60].map((width) => (
+            <li key={width} className="saved-skeleton" data-testid="skeleton-row" style={{ width: `${width}%` }} />
           ))}
         </ul>
       )}
 
-      {!loading && loadError && (
-        <div className="saved-error" role="alert">
-          <p>{messageFor(loadError)}</p>
-          <button type="button" onClick={load}>
-            Retry
-          </button>
-        </div>
-      )}
-
       {!loading && !loadError && items.length === 0 && (
         <div className="saved-empty">
-          <p>No saved calculations yet.</p>
+          <span className="empty-tile" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 4h14v17l-7-4-7 4z" />
+            </svg>
+          </span>
+          <p className="empty-title">No saved calculations yet.</p>
+          <p className="empty-help">Save one below, or ask the bot and press Save.</p>
           <button type="button" onClick={() => firstInput.current?.focus()}>
             Save your first calculation
           </button>

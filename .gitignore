@@ -13,3 +13,5 @@ frontend/playwright-report/
 *.log
 .env
 *.db
+.claude/
+*.code-workspace

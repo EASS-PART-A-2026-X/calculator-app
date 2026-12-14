@@ -1,6 +1,7 @@
 // Small client for the backend API. All calls go to same-origin /api (proxied to the backend).
 
 import { EVENTS, track } from "./analytics.js";
+import { logRequest } from "./xray/xrayStore.js";
 
 const BASE = "/api";
 const TIMEOUT_MS = 8000;
@@ -47,7 +48,15 @@ async function errorFromResponse(response) {
 
 export async function request(path, options = {}, fetchImpl = globalThis.fetch) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  const method = options.method || "GET";
+  const started = Date.now();
+  // Every call is also written to X-ray's network log (status "ERR" / "TIMEOUT" when no response).
+  const log = (status) => logRequest({ method, path: `${BASE}${path}`, status, ms: Date.now() - started, at: started });
   let response;
   try {
     response = await fetchImpl(`${BASE}${path}`, {
@@ -56,11 +65,13 @@ export async function request(path, options = {}, fetchImpl = globalThis.fetch) 
       signal: controller.signal,
     });
   } catch {
+    log(timedOut ? "TIMEOUT" : "ERR");
     track(EVENTS.apiUnreachable);
     throw new ApiError("network", "Server unreachable.");
   } finally {
     clearTimeout(timer);
   }
+  log(response.status);
   if (!response.ok) throw await errorFromResponse(response);
   if (response.status === 204) return null;
   return response.json();
@@ -89,4 +100,19 @@ export function deleteCalculation(id, fetchImpl) {
 // Ask the AI to read a sentence. Returns { operation, a, b, explanation }.
 export function parseText(text, fetchImpl) {
   return request("/ai/parse", { method: "POST", body: JSON.stringify({ text }) }, fetchImpl);
+}
+
+// Is the backend answering? Used by the status pill and footer. It is deliberately NOT built on
+// request(): a failed poll must not fire the `api_unreachable` analytics event.
+export async function checkHealth(fetchImpl = globalThis.fetch) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(`${BASE}/health`, { signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }

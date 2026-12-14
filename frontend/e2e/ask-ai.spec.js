@@ -62,3 +62,15 @@ test("AI down: friendly message, text kept, Retry works, manual save still works
   await alert.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("144 ÷ 12 = 12")).toBeVisible();
 });
+
+test("Edit numbers copies the bot's reading into the create form", async ({ page }) => {
+  await page.goto("/");
+  await question(page).fill("divide 144 by 12");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByText("144 ÷ 12 = 12")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit numbers" }).click();
+  await expect(page.getByLabel("First number", { exact: true })).toHaveValue("144");
+  await expect(page.getByLabel("Second number", { exact: true })).toHaveValue("12");
+  await expect(page.getByLabel("First number", { exact: true })).toBeFocused();
+});
