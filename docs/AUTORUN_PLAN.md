@@ -580,3 +580,221 @@ Files: `README.md`, `AGENTS.md`, `docs/AUTORUN_LOG.md`, screenshot in README
 ## Out of scope for Run 3
 Backend or ai-service behaviour changes; new API endpoints; auth; light theme; pushing/merging; anything
 that needs a key to run locally.
+
+---
+
+# RUN 4 — Security hardening  (phases 25–31)
+
+> Added 2026-12-14 after a security review of the live site. The AUTONOMOUS RUN MODE rules above still hold.
+> Backend and ai-service changes ARE in scope this time (Run 3's "Out of scope" list does not apply to Run 4).
+
+## Why: review findings (verified on the live site, 2026-12-14)
+
+| # | Finding | Severity | Fixed in |
+| --- | --- | --- | --- |
+| F1 | No ownership: anyone can list, edit and delete every saved calculation (through the web app's `/api` and the direct API host) | High | 28, 29 |
+| F2 | No cap on rows: a script can fill the free Supabase database | Medium | 28 |
+| F3 | The cloud ai-service answers `/parse` without the internal token (`AI_SERVICE_TOKEN` not set in Vercel) | Medium | Owner (Vercel); documented in 31 |
+| F4 | `/docs`, `/redoc`, `/openapi.json` are public on both cloud services (a ready "Try it out" for DELETE) | Medium-low | 26, 27 |
+| F5 | No security headers on the web app (only Vercel's default HSTS) | Medium-low | 30 |
+| F6 | The backend's 503 detail echoes the upstream error (e.g. "AI service answered 401: ...") | Low | 26 |
+| F7 | PostHog autocapture sends the text of clicked elements (e.g. "Delete 12 × 3 …"); AGENTS.md 5.4 wrongly says "no typed text" | Low | 29, 31 |
+| F8 | ai-service output: `explanation` is unbounded and `a`/`b` may be NaN/inf (with a real LLM this becomes a 500) | Low | 27 |
+| F9 | The list endpoint returns at most 100 rows and the UI has no paging | Gap | 28 (cap = 100 per browser) |
+
+Checked and fine, no action: no secrets anywhere in git history; `npm audit --omit=dev` 0 and `pip-audit` 0 known
+vulnerabilities; CI uses `pull_request` with read-only permissions; no `dangerouslySetInnerHTML` / `innerHTML` / `eval`;
+CORS: no `Access-Control-Allow-Origin` and preflight answers 405, so other websites cannot call the API from a browser;
+Supabase security advisor shows 0 issues and the Data API is disabled for table `calculation`; PostHog session recording
+is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
+
+## Run 4 rules (on top of AUTONOMOUS RUN MODE)
+- **Read `AGENTS.md` first.** Follow its rule 6 for anything written in Hebrew.
+- **Branch:** `security/hardening` from the latest `origin/main` (Phase 25). One commit per phase, message
+  `phase N: <summary>`. At the end, local tag `security-ready`. Never push, never merge.
+- **Log:** append `# Run 4 — Security hardening` at the END of `docs/AUTORUN_LOG.md` with the same sub-structure:
+  `R4.1 Status` (table, phases 25–31), `R4.2 Decision log` (numbering continues at **D-28**), `R4.3 Needs human`,
+  `R4.4 Action log`, `R4.5 Final report`. Resume from the first phase that is not `DONE`.
+- **Decisions are logged while you work, not at the end.** Whenever you choose between options, pick a value
+  (a limit, a status code, a header, a name), deviate from this plan, or change or delete an existing test assertion,
+  write the D-entry *before* that phase's commit, in this format:
+  ```
+  ### D-NN · Phase N · <short title>
+  - Context: what forced the choice.
+  - Options: the 2–3 options considered.
+  - Choice: what was done (file and function).
+  - Why: one or two sentences.
+  - To change later: how (env var, one-line change, which test).
+  ```
+  Each phase's Action log entry lists: files touched, its D-numbers, test commands and their results (counts).
+- **Course constraints that must stay true after every phase** (same as Run 3): Compose from a clean clone with no
+  keys, all CRUD from the browser on :8501; EX2 behaviours (4 CRUD ops in the UI, Loading/Empty/Error, Retry, typed
+  input kept); AI down → friendly message and CRUD keeps working. **New: the API must stay usable from curl and
+  Swagger with no extra header** (graders may test EX1 that way). The CI smoke steps in `ci.yml` must pass unchanged.
+- **Keep the accessible names** listed in the Run 3 rules. No new runtime dependencies (Python or npm): no auth
+  library, no rate-limit library.
+- **Explainable code:** the owner defends every line on 2027-01-11. Small functions, a short "why" comment on each
+  security control.
+- **Never touch cloud settings** (Vercel, Supabase, GitHub, PostHog) and never print, log or commit a secret.
+
+## Design decisions already made (don't relitigate; log a D-entry only if forced to deviate)
+1. **Per-browser ownership, no login.**
+   - The browser creates a random UUID v4 once, keeps it in `localStorage` key `calculato.clientId`, and sends it as
+     header `X-Client-Id` on every `/api` call made through `request()`.
+   - Backend: the header is **optional**. Present → must be a UUID v4 (any case, normalised to lowercase), otherwise
+     400 `"Invalid X-Client-Id header."`. Absent → owner is `"public"`: one shared bucket, exactly the old behaviour
+     (used by curl, Swagger, the CI smoke steps and `scripts/*.ps1`).
+   - Every `/calculations` route filters by owner. Another owner's row answers 404, the same as a missing row
+     (don't reveal that it exists).
+   - The id is a bearer secret, not authentication: whoever knows it owns the rows. Say so in the docs.
+2. **Caps:** at most 100 rows per owner (env `MAX_ROWS_PER_OWNER`, default 100) → 409 with a clear detail
+   (e.g. "Limit reached: up to 100 saved calculations. Delete some first."); at most 10,000 rows in total
+   (env `MAX_ROWS_TOTAL`, default 10000) → 503 `"Storage limit reached."`. Checked on create only.
+   100 equals the list limit, so the UI always shows all of a browser's rows (fixes F9).
+3. **Schema change without Alembic.** `init_db` upgrades an existing table in place, idempotently:
+   - Postgres: `ALTER TABLE calculation ADD COLUMN IF NOT EXISTS owner_id VARCHAR(36) NOT NULL DEFAULT 'public'`
+     (safe when two cold starts run it at the same time).
+   - SQLite: read the columns first (SQLAlchemy `inspect`), then the same ALTER without `IF NOT EXISTS`.
+   - Then `CREATE INDEX IF NOT EXISTS ix_calculation_owner_id ON calculation (owner_id)`.
+   - Rows saved before Run 4 land in the `public` bucket. New databases get the column from the model.
+4. **API docs switch**, same logic copied into both services (don't create a shared package): env `API_DOCS` =
+   `on` | `off`. When unset: `off` if env `VERCEL` is set (Vercel sets it on its deployments), otherwise `on`
+   (local, Compose, CI, the grader). Off → `FastAPI(docs_url=None, redoc_url=None, openapi_url=None)`.
+5. **Quiet 503:** the backend's AI 503 detail becomes exactly `"AI assistant unavailable. Try again later."`; the real
+   reason goes to the server log (`logging.getLogger(__name__).warning(...)`). The 422 path (`AIRejected`) keeps the
+   parser's message: that is user-facing help.
+6. **ai-service output limits:** `explanation` max 300 characters; `a` and `b` finite (`Field(allow_inf_nan=False)`
+   or a validator). A violation is a model failure and must end in the existing 422 path, never a 500.
+7. **Security headers**, the same set in `frontend/vercel.json` (source `/(.*)`) and `frontend/nginx.conf`.
+   nginx gotcha: a `location` that has its own `add_header` (e.g. `/sw.js`) drops the server-level ones, so repeat
+   them there or use an `include` file; log the choice.
+   - `X-Content-Type-Options: nosniff`
+   - `Referrer-Policy: strict-origin-when-cross-origin`
+   - `X-Frame-Options: DENY`
+   - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`
+   - `Content-Security-Policy-Report-Only` (report-only on purpose: PostHog can only be checked on the live site):
+     `default-src 'self'; script-src 'self' https://eu-assets.i.posthog.com; connect-src 'self' https://eu.i.posthog.com https://eu-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`
+     (`'unsafe-inline'` for styles only, because React `style={...}` attributes need it.)
+   - No HSTS in nginx (local is plain http; Vercel already sends HSTS).
+8. **PostHog privacy:** keep `autocapture` and `capture_pageview`; add `mask_all_text: true`,
+   `mask_all_element_attributes: true`, `disable_session_recording: true`, `persistence: "localStorage"` (no cookie).
+   Never send the client id to PostHog.
+
+## PHASES
+
+### Phase 25 — Preconditions, branch, plan commit  ← NEXT
+- `git fetch origin`. Run 3 must already be merged: `git branch -r --contains autorun/redesign` must list
+  `origin/main`. (Don't use `git merge-base`: the local settings deny `git merge*` commands.)
+  If it is not merged: mark 25 `BLOCKED (Run 3 PR not merged yet)` in a new Run 4 log section and stop.
+- `git switch -c security/hardening origin/main`. If `CLAUDE.md`, `AGENTS.md`, `docs/AUTORUN_PLAN.md` or
+  `docs/AUTORUN_LOG.md` have uncommitted changes they come along; if switching conflicts, stash, switch, pop and
+  resolve keeping both sides (log it). Commit them first: `docs: Run 4 plan (security hardening)`.
+- Create the Run 4 log skeleton (status table 25–31, empty sections).
+Verify: `git log --oneline -3` shows the branch on top of `origin/main`; working tree clean except ignored files.
+
+### Phase 26 — Backend: docs switch and quiet 503
+Files: `backend/app/main.py` (a small helper for the switch), `backend/tests/`.
+- Decision 4 in `create_app` (add a `docs: bool | None = None` parameter so tests don't need env juggling).
+- Decision 5.
+- Tests: docs on by default (`/docs`, `/openapi.json` 200); off with `API_DOCS=off` and with `VERCEL=1` (404 on
+  `/docs`, `/redoc`, `/openapi.json`); `API_DOCS=on` wins over `VERCEL=1`; the 503 detail is the fixed text and does
+  not contain the upstream message; the existing `test_ai.py` assertion still passes.
+Verify: in `backend/`: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`.
+
+### Phase 27 — AI service: docs switch and output limits
+Files: `ai-service/app/main.py`, `ai-service/app/schemas.py`, `ai-service/tests/test_parse.py`.
+- Decision 4 (same three cases) and decision 6.
+- Tests: a `FunctionModel` that returns NaN, inf, or a 301-character explanation ends in 422, not 500; the internal
+  token tests still pass unchanged.
+Verify: `uv run pytest -q`, ruff check + format, and `uv run python ../evals/run_evals.py` (the score must not drop).
+
+### Phase 28 — Backend: per-browser ownership and row caps
+Files: `backend/app/models.py`, `backend/app/db.py`, `backend/app/main.py`, new `backend/tests/test_ownership.py`,
+`backend/README.md` (API section: the optional header, 400/404/409/503).
+- Model: `owner_id: str = Field(max_length=36, index=True)` on `Calculation` only. Not in `CalculationCreate`,
+  `CalculationUpdate` or `CalculationPublic`: the client never sends or sees it in a body.
+- A dependency (e.g. `get_owner`) implements decision 1 and is used by every `/calculations` route;
+  `get_or_404` receives the owner. `/ai/parse` and `/health` don't need it.
+- Decision 2 in create (`select(func.count())`, one query per cap). Decision 3 in `init_db`.
+- Tests, one behaviour each:
+  - owner A creates; owner B lists → empty; B's GET / PATCH / DELETE on A's id → 404; A still sees the row.
+  - no header → public bucket; rows created with a header are invisible without it, and the reverse.
+  - invalid header (`abc`, a 36-character non-UUID, a UUID v1) → 400 on list, create, get, patch and delete;
+    an uppercase v4 is accepted and treated as the same owner as its lowercase form.
+  - per-owner cap (set a small cap in the test, e.g. 3): the 4th create → 409; after one delete, create works again.
+  - total cap (small value) → 503 with the fixed detail.
+  - upgrade: a SQLite file with the old table (no `owner_id`) and one row, created with raw SQL; start the app →
+    the row is in the public bucket, new rows work; running `init_db` twice is fine.
+- Read `ci.yml` smoke steps and `scripts/*.ps1`: they send no header, so they must keep working unchanged.
+Verify: pytest, ruff check + format.
+
+### Phase 29 — Frontend: client id, PostHog privacy, one UI line
+Files: new `frontend/src/clientId.js` + `clientId.test.js`, `api.js`, `api.test.js`, `analytics.js`,
+`analytics.test.js`, `SavedCalculations.jsx`, `i18n.js` (if that is where UI strings live), `frontend/e2e/`.
+- `getClientId(storage)`: read `calculato.clientId`; if missing or not a UUID v4, create one with
+  `crypto.randomUUID()` when it exists, else build a v4 from `crypto.getRandomValues` (a plain-http LAN address is not
+  a secure context, so `randomUUID` is missing there); store it. If storage throws (private mode), keep one in-memory
+  id for the page's life.
+- `request()` sends `X-Client-Id` on every call (today headers are set only when there is a body; merge with the
+  JSON `Content-Type`). `checkHealth()` doesn't need it.
+- Saved panel: one muted help line, e.g. "Saved calculations belong to this browser." (translated the same way as
+  the other UI strings). No accessible-name changes.
+- Decision 8 in `analytics.js`; update its test.
+- Unit tests: the id is stable across calls; valid v4 format; replaced when the stored value is junk; works when
+  storage throws; the `getRandomValues` fallback; `request()` sends the header on GET, POST, PATCH, DELETE.
+- e2e: new `privacy.spec.js`: browser context A saves a calculation; a fresh context B shows
+  `No saved calculations yet.`; A still shows its row after a reload. Fix any existing e2e that seeds rows through
+  the API without the page's id (log a D-entry for each changed assertion).
+- Update `npm test` globs only if you add a test in a new folder (AGENTS.md gotcha).
+Verify: `npm test`, `npm run build`, `npm run e2e` (desktop + mobile).
+
+### Phase 30 — Security headers
+Files: `frontend/vercel.json`, `frontend/nginx.conf`.
+- Decision 7. Keep the existing `/sw.js` Cache-Control header in both files.
+- `npm run e2e` uses `vite preview`, which reads neither file, so verify against Compose:
+  - `node -e "JSON.parse(require('fs').readFileSync('frontend/vercel.json','utf8'))"` (valid JSON).
+  - `docker compose up --build --wait`; `curl -sI` on `http://127.0.0.1:8501/`, `/sw.js` and `/api/health` shows the
+    four headers plus the CSP report-only header (and `/sw.js` keeps its Cache-Control).
+  - A one-off Playwright script (not added to `npm run e2e`): open `http://127.0.0.1:8501`, type a calculation, save
+    it, toggle X-ray, collect console messages. Expect **zero** Content-Security-Policy reports and loaded fonts.
+    Paste the result into the Action log.
+  - `docker compose down -v`.
+Verify: as above.
+
+### Phase 31 — Docs, regression, report
+Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTORUN_LOG.md`.
+- `docs/SECURITY.md` (English, short):
+  1. What we protect and from whom (saved rows, database and Vercel quotas, the AI service; random scripts,
+     curious classmates).
+  2. Findings F1–F9 with their status (fixed in which phase/commit, owner action, or accepted limitation).
+  3. How each control works, with file and function names.
+  4. How to verify: local commands, and live checks (`/docs` 404 on both cloud hosts, headers on the web app,
+     two browsers don't see each other's rows, AI `/parse` answers 401 without the token once it is set).
+  5. Known limitations: no accounts (the client id is a bearer secret; clearing site data loses access to the rows);
+     no per-IP rate limiting (serverless instances share no memory; it would need Vercel Firewall or Redis); CSP is
+     report-only until the live check; no PostHog consent banner; the `public` bucket is shared by design.
+  6. Owner actions in the cloud: `AI_SERVICE_TOKEN` (set it in `oriko9-calc-api` first, then `oriko9-calc-ai`,
+     redeploy both), optional `API_DOCS`.
+  7. `## הסבר בעברית` — 12–20 lines for the oral defense, each control in plain words; every line starts with a
+     Hebrew word (AGENTS.md rule 6).
+- README: a short "Security" section (5–8 lines) that links to `docs/SECURITY.md`.
+- AGENTS.md: Status and Open tasks; 5.3 (token); fix the 5.4 PostHog wording; a rule that every `/api` call goes
+  through `request()` (so `X-Client-Id` is always sent); new gotchas (nginx `add_header` inheritance, `VERCEL`
+  decides the docs switch, the in-place upgrade in `init_db`).
+- CLAUDE.md: mark Run 4 complete.
+- Full regression: backend and ai-service pytest + ruff; evals; frontend `npm test`, build, `npm run e2e`; Compose
+  from a clean clone of `security/hardening` with the `ci.yml` smoke steps (no header) plus two curl calls with
+  different `X-Client-Id` values proving isolation; then `docker compose down -v` and remove the temp clone.
+- Final report (R4.5): one row per finding with its result, test counts before → after, the D-entries one line each,
+  and Needs human. Tag `security-ready`. Then stop.
+
+## Needs human after Run 4 (copy into R4.3)
+1. Push `security/hardening` and the tag, open the PR, wait for CI green, merge with "Create a merge commit"
+   (the mirror redeploys Vercel).
+2. Live check with the reviewing agent: `/docs` 404 on both API hosts, headers on the web app, console free of CSP
+   reports with PostHog loaded, two browsers isolated, AI parse still works, PostHog events still arrive.
+3. Then a tiny follow-up branch switches the CSP header from Report-Only to enforcing.
+
+## Out of scope for Run 4
+Login or accounts; rate-limit libraries or Redis; Vercel Firewall; a cookie/consent banner; changing any cloud
+setting; pushing or merging; enforcing the CSP; endpoints or UI changes beyond the ones above.
