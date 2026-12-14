@@ -79,7 +79,8 @@ button:disabled { cursor: not-allowed; }
 .inspector { grid-area: inspector; }
 
 /* Rail */
-.rail { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; align-items: center; gap: var(--space-2); padding: 14px 0; background: var(--deep); }
+.rail { background: var(--deep); } /* grid item: stretches to the full page height */
+.rail-inner { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; align-items: center; gap: var(--space-2); padding: 14px 0; }
 .rail-mark { display: grid; width: 44px; height: 44px; place-items: center; border-radius: var(--radius-md); background: var(--accent); }
 .rail-divider { width: 32px; height: 1px; margin: 6px 0; background: var(--line); }
 .rail-spacer { flex: 1; }
@@ -88,11 +89,14 @@ button:disabled { cursor: not-allowed; }
 .rail-btn[aria-pressed="true"] { color: var(--success); background: var(--raised); }
 
 /* Sidebar */
-.sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: var(--space-5); padding: var(--space-4); overflow-y: auto; background: var(--surface); }
+/* Not sticky: it grows with the page, so its background reaches the bottom and the Status card (pushed down by margin-top: auto) is never cut off. */
+.sidebar { display: flex; min-height: 100vh; flex-direction: column; gap: var(--space-5); padding: var(--space-4); background: var(--surface); }
 .side-head { display: flex; align-items: center; justify-content: space-between; }
 .side-title { margin: 0; color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.side-title-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-.side-title-row .side-title { flex: 1; }
+.side-title-row { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
+.side-title-row .side-heading { flex: 1; min-width: 0; }
+.side-sub { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; }
+.side-title-row .side-title { white-space: nowrap; }
 .side-empty { margin: 0; color: var(--muted); font-size: .82rem; }
 .count { display: grid; min-width: 22px; height: 22px; place-items: center; padding: 0 6px; border-radius: var(--radius-pill); color: var(--text-2); background: var(--raised); font-size: .72rem; font-weight: 600; }
 .link-btn { padding: 4px; border: 0; color: var(--accent-text); background: transparent; font-size: .78rem; }
@@ -225,7 +229,7 @@ button:disabled { cursor: not-allowed; }
 .xray-on [data-component] { position: relative; outline: 2px dashed var(--success); outline-offset: 3px; }
 .xray-on [data-component]::before { position: absolute; z-index: 1; top: -11px; left: 10px; padding: 0 6px; border-radius: 4px; color: var(--deep); background: var(--success); content: attr(data-xray); font: 600 .66rem/1.5 var(--font-mono); pointer-events: none; white-space: nowrap; }
 .xray-on .sidebar [data-component] { padding-top: 14px; } /* room for the outline tag */
-.inspector { position: sticky; top: 0; height: 100vh; padding: var(--space-4); overflow-y: auto; background: var(--deep); font-size: .8rem; }
+.inspector { min-height: 100vh; padding: var(--space-4); background: var(--deep); font-size: .8rem; }
 .xray-title { font-size: 1.05rem; font-weight: 600; }
 .xray-sub { margin: 4px 0 var(--space-4); color: var(--muted); }
 .xray-section { margin-bottom: var(--space-5); }
@@ -240,17 +244,17 @@ button:disabled { cursor: not-allowed; }
 .s-warn { color: var(--warning); }
 .s-bad { color: var(--danger); }
 .xray-tip { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--text-2); }
-@media (max-width: 1023px) { .inspector { position: static; height: auto; } }
 
 /* ---- Responsive ---- */
 @media (max-width: 1023px) {
   .app, .app.xray-on { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "rail main" "rail sidebar" "rail inspector"; grid-template-rows: auto auto 1fr; }
-  .sidebar { position: static; height: auto; overflow: visible; }
+  .sidebar, .inspector { min-height: 0; }
   .rail { grid-row: 1 / -1; }
 }
 @media (max-width: 767px) {
   .app, .app.xray-on { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "sidebar" "inspector"; grid-template-rows: none; padding-bottom: 72px; }
-  .rail { position: fixed; z-index: 3; top: auto; right: 0; bottom: 0; left: 0; height: 64px; flex-direction: row; justify-content: space-around; padding: 10px 8px; }
+  .rail { position: fixed; z-index: 3; top: auto; right: 0; bottom: 0; left: 0; height: 64px; }
+  .rail-inner { position: static; height: 100%; flex-direction: row; justify-content: space-around; padding: 10px 8px; }
   .rail-mark, .rail-divider, .rail-spacer { display: none; }
   .main { padding: var(--space-4); }
   .calculator-card { flex: 1 1 100%; }

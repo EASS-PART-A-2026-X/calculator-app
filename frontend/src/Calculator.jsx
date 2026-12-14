@@ -150,7 +150,7 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
       </p>
 
         <div className={`display ${error ? "display-error" : ""}`} role={error ? "alert" : undefined}>
-          <span className="expression-preview">{error || translate("readyMessage", preferences.locale)}</span>
+          <span className="expression-preview">{error || (expression ? translate("readyMessage", preferences.locale) : "")}</span>
           <output aria-label="Calculator display">{display}</output>
         </div>
 

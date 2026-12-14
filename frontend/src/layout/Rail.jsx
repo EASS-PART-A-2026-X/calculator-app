@@ -27,6 +27,8 @@ function RailButton({ icon, label, onClick, pressed }) {
 export default function Rail({ onGo, xrayOn, onToggleXray }) {
   return (
     <nav className="rail" aria-label="Main">
+      {/* The nav stretches to the full page height (background); the inner column stays in view. */}
+      <div className="rail-inner">
       <span className="rail-mark" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M17 5H7l6 7-6 7h10" />
@@ -39,6 +41,7 @@ export default function Rail({ onGo, xrayOn, onToggleXray }) {
       <span className="rail-spacer" />
       <RailButton icon="xray" label="X-ray mode" pressed={xrayOn} onClick={onToggleXray} />
       <RailButton icon="settings" label="Settings" onClick={() => onGo("preferences")} />
+      </div>
     </nav>
   );
 }

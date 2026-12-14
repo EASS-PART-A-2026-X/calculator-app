@@ -36,3 +36,11 @@ test("X-ray: an AI outage shows a 503 in Network", async ({ page }) => {
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(inspector(page)).toContainText(/POST\s+\/api\/ai\/parse\s+503/);
 });
+
+test("X-ray tag says \"1 item\" (singular) for a one-entry history", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "X-ray mode" }).click();
+  await page.keyboard.type("6*7");
+  await page.keyboard.press("Enter");
+  await expect(inspector(page)).toContainText(/History\s+ready\s+1 item(?!s)/);
+});

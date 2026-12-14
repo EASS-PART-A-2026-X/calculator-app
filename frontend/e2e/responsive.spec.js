@@ -24,6 +24,25 @@ for (const { name, width, height } of WIDTHS) {
   });
 }
 
+test("rail and sidebar reach the bottom of a short window; History heading stays on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 }); // shorter than the content, so the page scrolls
+  await page.goto("/");
+  await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+  const { page: pageHeight, rail, sidebar } = await page.evaluate(() => ({
+    page: document.documentElement.scrollHeight,
+    rail: document.querySelector(".rail").getBoundingClientRect().height,
+    sidebar: document.querySelector(".sidebar").getBoundingClientRect().height,
+  }));
+  expect(pageHeight).toBeGreaterThan(500);
+  expect(rail).toBeGreaterThanOrEqual(pageHeight - 1);
+  expect(sidebar).toBeGreaterThanOrEqual(pageHeight - 1);
+  const status = page.getByRole("region", { name: "Service status" });
+  await status.scrollIntoViewIfNeeded();
+  await expect(status).toBeInViewport({ ratio: 1 }); // the Status card is never cut off
+  const headingHeight = await page.getByRole("heading", { name: "History", exact: true }).evaluate((el) => el.getBoundingClientRect().height);
+  expect(headingHeight).toBeLessThan(24);
+});
+
 test("touch targets are at least 44px on a phone-sized screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ media: "screen" });

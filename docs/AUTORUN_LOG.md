@@ -371,3 +371,11 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | Course rule | Compose from a clean clone still works with no keys; backend and ai-service untouched |
 
 **Needs human:** push `autorun/redesign`, open the PR, wait for CI green, merge with "Create a merge commit" (the mirror then redeploys Vercel). Look at the live page once: Google Fonts and the `/api/health` rewrite on Vercel were never exercised live. Two e2e assertions changed text (D-22). Updating the old screenshot reference in the Discord/course posts is up to you.
+
+## R3.6 Follow-up: four UI fixes (after the final report)
+- Rail and sidebar: both are now grid items that stretch to the full page height. The rail keeps its icons in a sticky inner column (`.rail-inner`, small JSX wrapper). The sidebar is no longer sticky and scrolling on its own: it grows with the page, so its background reaches the bottom and the Status card (`margin-top: auto`) is never cut off. The X-ray inspector got the same treatment (min-height 100vh, no sticky). Mobile bottom bar keeps working through `.rail-inner`.
+- Sidebar heading: "History" on one line (`white-space: nowrap`) with "this browser" as a muted second line, next to the count and Clear.
+- X-ray tag: "1 item" / "n items".
+- Calculator: the hint inside the display is empty when there is no expression (the status line keeps "Ready to calculate"). Note: with an expression typed, the hint still reads "Ready to calculate", as before; say so if that should go too.
+- New e2e: rail and sidebar height equals page height at 1280x500 and the Status card can be scrolled fully into view, History heading is one line; singular tag; no hint in an empty display.
+- Result: `npm test` 52 pass; build ok; `npm run e2e` 37 passed (desktop + mobile).
