@@ -171,7 +171,7 @@ button:disabled { cursor: not-allowed; }
 .saved-field-error { margin: 0; color: var(--danger); font-size: var(--font-size-caption); }
 .saved-error { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding: 10px 14px; border-radius: var(--radius-sm); color: var(--danger-text); background: var(--danger-bg); font-size: .85rem; }
 .saved-error p { margin: 0; }
-.saved-error button { background: var(--danger); color: #fff; }
+.saved-error button { background: var(--danger); color: var(--deep); } /* dark text: white on this red is below 4.5:1 */
 .saved-error.banner { margin: var(--space-3) 0 0; padding: 8px 12px; font-size: .8rem; }
 .saved-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: var(--space-4); padding: var(--space-4); border: 1px dashed var(--line); border-radius: var(--radius-md); text-align: center; }
 .empty-tile { display: grid; width: 44px; height: 44px; place-items: center; border-radius: var(--radius-md); color: var(--accent-text); background: var(--raised); }
@@ -208,7 +208,7 @@ button:disabled { cursor: not-allowed; }
 .bubble-error { color: var(--danger-text); background: var(--danger-bg); }
 .bubble-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .bubble-bot button { background: var(--hover); }
-.bubble .danger-btn { margin-top: var(--space-2); background: var(--danger); color: #fff; }
+.bubble .danger-btn { margin-top: var(--space-2); background: var(--danger); color: var(--deep); }
 .ask-ai-saved { color: var(--success); }
 .composer { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
 .composer input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--text); background: var(--raised); }
@@ -224,6 +224,7 @@ button:disabled { cursor: not-allowed; }
 /* ---- X-ray mode ---- */
 .xray-on [data-component] { position: relative; outline: 2px dashed var(--success); outline-offset: 3px; }
 .xray-on [data-component]::before { position: absolute; z-index: 1; top: -11px; left: 10px; padding: 0 6px; border-radius: 4px; color: var(--deep); background: var(--success); content: attr(data-xray); font: 600 .66rem/1.5 var(--font-mono); pointer-events: none; white-space: nowrap; }
+.xray-on .sidebar [data-component] { padding-top: 14px; } /* room for the outline tag */
 .inspector { position: sticky; top: 0; height: 100vh; padding: var(--space-4); overflow-y: auto; background: var(--deep); font-size: .8rem; }
 .xray-title { font-size: 1.05rem; font-weight: 600; }
 .xray-sub { margin: 4px 0 var(--space-4); color: var(--muted); }
@@ -254,6 +255,17 @@ button:disabled { cursor: not-allowed; }
   .main { padding: var(--space-4); }
   .calculator-card { flex: 1 1 100%; }
   .chat-panel { min-width: 0; }
+}
+
+/* Touch targets: at least 44px on phones and touch screens */
+@media (max-width: 767px), (pointer: coarse) {
+  .saved-panel button, .saved-panel input, .saved-panel select, .saved-actions button,
+  .ask-ai button, .composer input, .settings summary, .settings-panel select,
+  .reset-preferences, .link-btn, .update-banner button { min-height: 44px; }
+  .settings summary { display: flex; align-items: center; padding-block: 0; }
+  .settings-panel label { min-height: 44px; align-items: center; }
+  .settings-panel input[type="checkbox"] { width: 20px; height: 20px; margin: 0; }
+  .link-btn, .reset-preferences { min-width: 44px; }
 }
 
 @media (forced-colors: active) {

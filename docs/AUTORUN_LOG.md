@@ -297,7 +297,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 20 | DONE |
 | 21 | DONE |
 | 22 | DONE |
-| 23–24 | TODO |
+| 23 | DONE |
+| 24 | TODO |
 
 ## R3.2 Decision log
 - D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
@@ -314,6 +315,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - D-23: X-ray store records requests/states/events always (small bounded lists, so switching on shows what just happened); only subscribing and rendering are gated by the toggle. `App` reads the flag with `useSyncExternalStore(subscribe, isOn)`, so it re-renders only when the flag flips.
 - D-24: The outline tag text comes from `useXrayState`, which returns the same `Component · state` string it reported to the store (so tag and panel never disagree). Health polling is not logged in X-ray (D-18).
 - D-25: `npm test` script now also matches `src/xray/*.test.js`.
+- D-26: Responsive/accessibility checks are automated in `e2e/responsive.spec.js` (no horizontal overflow at 390/768/1280 with X-ray on and off; every button/select/input/summary >= 44px at 390 px; checkboxes are exempt because their 44px label is the target). Screenshots only with `SCREENSHOTS=1`.
+- D-27: White text on the danger red is about 3.5:1, so danger buttons use the dark `--deep` text instead.
 
 ## R3.4 Action log
 
@@ -344,3 +347,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - New `src/xray/` (`xrayStore.js`, `useXrayState.js`, `XrayPanel.jsx`); `api.js` logs every request (status, `ERR`, `TIMEOUT`, ms); `analytics.js` `track()` also calls `logEvent`; hooks in Calculator (idle/typing/error), History (n items), SavedCalculations (loading/ready/empty/error), AskAi (ready/asking/error); Rail toggle `X-ray mode` (`aria-pressed`); dashed success outlines + mono tags; inspector column with sections Components and state / Network / Analytics events and the 503 tip.
 - Tests: `xrayStore.test.js` (5), +1 in `api.test.js`, +1 in `analytics.test.js`; e2e `xray.spec.js` (toggle, `POST /api/calculations 201`, off hides it; AI 503 visible).
 - Result: `npm test` 52 pass; build ok; `npm run e2e` 28 passed (desktop + mobile).
+
+### Phase 23
+- Screenshots `docs/screenshots/redesign-390.png`, `-768.png`, `-1280.png`, `-xray.png` (viewed: layout stacks as specced, rail becomes bottom bar on 390).
+- Fixes: min-height 44px for controls on phones/touch screens; X-ray tags no longer overlap sidebar titles; danger buttons use dark text (D-27). Global `:focus-visible` ring (accent-text) on every control. Muted text `#9aa0ac` on surface `#16181d` is above 4.5:1.
+- Result: `npm run e2e` 32 passed (desktop + mobile; includes the 3 overflow tests and the touch-target test).
