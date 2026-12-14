@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import AskAi from "./AskAi.jsx";
 import { EVENTS, track } from "./analytics.js";
 import {
   createCalculation,
@@ -68,7 +67,7 @@ function OperationSelect({ id, label, value, onChange, disabled, error }) {
   );
 }
 
-export default function SavedCalculations() {
+export default function SavedCalculations({ refreshKey = 0 }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -98,9 +97,10 @@ export default function SavedCalculations() {
     }
   };
 
+  // Loads on mount, and again whenever the chat saves something (refreshKey changes).
   useEffect(() => {
     load();
-  }, []);
+  }, [refreshKey]);
 
   // Keep the draft while the user types; it is cleared only after a successful save.
   useEffect(() => {
@@ -195,10 +195,8 @@ export default function SavedCalculations() {
   const setEditField = (name) => (value) => setEditForm((current) => ({ ...current, [name]: value }));
 
   return (
-    <section className="saved-panel" aria-labelledby="saved-title">
-      <h2 id="saved-title">Saved calculations</h2>
-
-      <AskAi onSaved={load} />
+    <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations">
+      <h2 id="saved-title" className="side-title">Saved · server</h2>
 
       <form className="saved-form" onSubmit={submitCreate} noValidate>
         <Field id="new-a" label="First number" value={form.a} onChange={setField("a")} error={fieldErrors.a} disabled={busy} inputRef={firstInput} />

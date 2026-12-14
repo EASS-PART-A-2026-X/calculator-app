@@ -13,7 +13,7 @@ function askMessage(error) {
   return error.message || "Something went wrong. Please retry.";
 }
 
-export default function AskAi({ onSaved }) {
+export default function AskAi({ onSaved, onAiResult }) {
   const [text, setText] = useState("");
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState(null); // { operation, a, b, explanation }
@@ -36,8 +36,11 @@ export default function AskAi({ onSaved }) {
     try {
       setAnswer(await parseText(text.trim()));
       track(EVENTS.aiParseSucceeded);
+      onAiResult?.(true);
     } catch (caught) {
       track(EVENTS.aiParseFailed, { kind: caught.kind });
+      // A 422 means the AI answered ("I need two numbers"), so the service itself is up.
+      onAiResult?.(caught.kind === "validation");
       setError(caught); // the typed text stays in the input
     } finally {
       setAsking(false);
@@ -62,7 +65,7 @@ export default function AskAi({ onSaved }) {
   };
 
   return (
-    <section className="ask-ai" aria-labelledby="ask-ai-title">
+    <section className="ask-ai chat-panel" id="ask" tabIndex={-1} aria-labelledby="ask-ai-title" data-component="AskAi">
       <h3 id="ask-ai-title">Ask in words</h3>
       <form className="ask-ai-form" onSubmit={ask}>
         <div className="saved-field">

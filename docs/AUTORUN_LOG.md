@@ -293,7 +293,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | --- | --- |
 | 17 | DONE |
 | 18 | DONE |
-| 19–24 | TODO |
+| 19 | DONE |
+| 20–24 | TODO |
 
 ## R3.2 Decision log
 - D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
@@ -301,6 +302,10 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - D-14: User said "go till the end": phases 18–24 run without pausing (overrides D-13 for this run).
 - D-15: Light theme removed (spec is dark-only; light theme is out of scope). Fonts loaded by `<link>` in index.html instead of CSS `@import`.
 - D-16: Old token names kept as aliases of the new tokens in phase 18; removed when the stylesheet is rewritten in phase 19.
+- D-17: Calculator logic moved to `Calculator.jsx`; history and preferences state stay in `App` (shared with the sidebar). `App` only composes regions.
+- D-18: Backend status uses a new `checkHealth()` in `api.js` that is NOT built on `request()`, so a failed poll does not fire `api_unreachable`. AI status = outcome of the last Ask (422 counts as online); no extra AI calls.
+- D-19: The chat saves bump a `refreshKey` so `SavedCalculations` reloads (instead of AskAi living inside it).
+- D-20: Old status line (`status-message`) kept inside the calculator card (it carries i18n and offline state); old per-card header and status dot removed, the top bar pill replaces them. Legacy token aliases removed (D-16 done).
 
 ## R3.4 Action log
 
@@ -312,3 +317,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `styles.css`: new tokens (canvas, surface, raised, hover, deep, line, text, text-2, muted, accent, accent-text, success, warning, danger) and font tokens (Inter, JetBrains Mono); legacy names aliased; light theme block and background glow removed; hard-coded pinks replaced by `--danger`.
 - `index.html`: Google Fonts link (Inter, JetBrains Mono, system fallbacks), theme-color `#0f1115`.
 - Result: `npm test` 44 pass; `npm run build` ok; `npm run e2e` 20 passed (desktop + mobile).
+
+### Phase 19
+- New `src/layout/` (`Rail`, `Sidebar`, `TopBar`, `ServiceStatus`, `useHealth`), `src/Calculator.jsx`; `main.jsx` now composes regions; `SavedCalculations` in the sidebar (logic unchanged apart from `refreshKey`); `AskAi` in Main (old form, restyled next phase). Grid layout: 4 regions >=1024, rail + stacked 768-1023, bottom tab bar <768. Stylesheet rewritten on the new tokens.
+- Result: `npm test` 45 pass; build ok; `npm run e2e` 20 passed unchanged (desktop + mobile).

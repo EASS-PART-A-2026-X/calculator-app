@@ -90,3 +90,18 @@ export function deleteCalculation(id, fetchImpl) {
 export function parseText(text, fetchImpl) {
   return request("/ai/parse", { method: "POST", body: JSON.stringify({ text }) }, fetchImpl);
 }
+
+// Is the backend answering? Used by the status pill and footer. It is deliberately NOT built on
+// request(): a failed poll must not fire the `api_unreachable` analytics event.
+export async function checkHealth(fetchImpl = globalThis.fetch) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetchImpl(`${BASE}/health`, { signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ApiError,
+  checkHealth,
   createCalculation,
   deleteCalculation,
   getCalculation,
@@ -136,4 +137,10 @@ test("AI 503 -> kind server with status 503 and the backend's message", async ()
 test("AI 422 with a string detail keeps the AI's message", async () => {
   const f = fakeFetch(422, { detail: "I need exactly two numbers." });
   await assert.rejects(parseText("hello", f), (e) => e.kind === "validation" && e.message === "I need exactly two numbers.");
+});
+
+test("checkHealth is true on 200, false on an error status or a network failure", async () => {
+  assert.equal(await checkHealth(fakeFetch(200, { status: "ok" })), true);
+  assert.equal(await checkHealth(fakeFetch(500, {})), false);
+  assert.equal(await checkHealth(() => Promise.reject(new TypeError("down"))), false);
 });
