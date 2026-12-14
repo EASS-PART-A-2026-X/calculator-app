@@ -1,8 +1,10 @@
 import { formatResult } from "../calculator.js";
 import ServiceStatus from "./ServiceStatus.jsx";
+import { useXrayState } from "../xray/useXrayState.js";
 
 // Left column: local history, then the server list (passed in as children), then service status.
 export default function Sidebar({ history, onClearHistory, preferences, backend, ai, children }) {
+  const xrayTag = useXrayState("History", "ready", `${history.length} items`);
   return (
     <aside className="sidebar">
       <header className="side-head">
@@ -10,7 +12,7 @@ export default function Sidebar({ history, onClearHistory, preferences, backend,
         <span className="pill">3 services</span>
       </header>
 
-      <section className="side-section" aria-label="Calculation history">
+      <section className="side-section" aria-label="Calculation history" data-component="History" data-xray={xrayTag}>
         <div className="side-title-row">
           <h2 className="side-title">History · this browser</h2>
           <span className="count">{history.length}</span>

@@ -1,4 +1,6 @@
-// PostHog analytics. Everything here is a no-op unless VITE_POSTHOG_KEY is set at build time,
+import { logEvent } from "./xray/xrayStore.js";
+
+// PostHog analytics. Sending is a no-op unless VITE_POSTHOG_KEY is set at build time,
 // so tests, e2e and Docker Compose need no key. Events never carry typed text or personal data.
 
 export const EVENTS = {
@@ -27,5 +29,6 @@ export async function initAnalytics(key, host, loader = () => import("posthog-js
 
 // Only event names plus (at most) {kind} are ever sent.
 export function track(name, props) {
+  logEvent(name, props); // X-ray shows every event, even when PostHog has no key
   if (client) client.capture(name, props);
 }

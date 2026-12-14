@@ -11,6 +11,7 @@ import {
   parseFieldErrors,
   updateCalculation,
 } from "./api.js";
+import { getSnapshot, resetXray } from "./xray/xrayStore.js";
 
 function fakeFetch(status, body) {
   const calls = [];
@@ -143,4 +144,15 @@ test("checkHealth is true on 200, false on an error status or a network failure"
   assert.equal(await checkHealth(fakeFetch(200, { status: "ok" })), true);
   assert.equal(await checkHealth(fakeFetch(500, {})), false);
   assert.equal(await checkHealth(() => Promise.reject(new TypeError("down"))), false);
+});
+
+test("every request is written to the X-ray network log (status, ERR for network failures)", async () => {
+  resetXray();
+  await createCalculation({ operation: "add", a: 1, b: 2 }, fakeFetch(201, { id: 1 }));
+  await assert.rejects(listCalculations(() => Promise.reject(new TypeError("down"))));
+  const [failed, created] = getSnapshot().requests;
+  assert.equal(created.method, "POST");
+  assert.equal(created.path, "/api/calculations");
+  assert.equal(created.status, 201);
+  assert.equal(failed.status, "ERR");
 });

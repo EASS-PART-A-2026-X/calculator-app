@@ -1,6 +1,7 @@
 // Small client for the backend API. All calls go to same-origin /api (proxied to the backend).
 
 import { EVENTS, track } from "./analytics.js";
+import { logRequest } from "./xray/xrayStore.js";
 
 const BASE = "/api";
 const TIMEOUT_MS = 8000;
@@ -47,7 +48,15 @@ async function errorFromResponse(response) {
 
 export async function request(path, options = {}, fetchImpl = globalThis.fetch) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  const method = options.method || "GET";
+  const started = Date.now();
+  // Every call is also written to X-ray's network log (status "ERR" / "TIMEOUT" when no response).
+  const log = (status) => logRequest({ method, path: `${BASE}${path}`, status, ms: Date.now() - started, at: started });
   let response;
   try {
     response = await fetchImpl(`${BASE}${path}`, {
@@ -56,11 +65,13 @@ export async function request(path, options = {}, fetchImpl = globalThis.fetch) 
       signal: controller.signal,
     });
   } catch {
+    log(timedOut ? "TIMEOUT" : "ERR");
     track(EVENTS.apiUnreachable);
     throw new ApiError("network", "Server unreachable.");
   } finally {
     clearTimeout(timer);
   }
+  log(response.status);
   if (!response.ok) throw await errorFromResponse(response);
   if (response.status === 204) return null;
   return response.json();

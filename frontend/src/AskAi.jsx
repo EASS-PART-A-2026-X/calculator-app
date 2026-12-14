@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EVENTS, track } from "./analytics.js";
 import { createCalculation, parseText } from "./api.js";
 import { BotMessage, UserMessage } from "./Message.jsx";
+import { useXrayState } from "./xray/useXrayState.js";
 
 let nextId = 1; // message keys; the list lives only in memory for this session
 
@@ -67,8 +68,11 @@ export default function AskAi({ onSaved, onAiResult, onEditNumbers }) {
     }
   };
 
+  const last = messages[messages.length - 1];
+  const xrayTag = useXrayState("AskAi", asking ? "asking" : last?.error ? "error" : "ready");
+
   return (
-    <section className="ask-ai chat-panel" id="ask" tabIndex={-1} aria-labelledby="ask-ai-title" data-component="AskAi">
+    <section className="ask-ai chat-panel" id="ask" tabIndex={-1} aria-labelledby="ask-ai-title" data-component="AskAi" data-xray={xrayTag}>
       <h3 id="ask-ai-title">Ask the bot</h3>
       <p className="chat-hint">Describe a calculation in words and the bot reads the numbers for you.</p>
 

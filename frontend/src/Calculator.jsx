@@ -4,6 +4,7 @@ import { getStatus } from "./status.js";
 import { resetPreferences, savePreferences } from "./preferences.js";
 import { loadDraft, saveDraft } from "./pwa.js";
 import { localizeError, translate } from "./i18n.js";
+import { useXrayState } from "./xray/useXrayState.js";
 
 const buttons = [
   { label: "AC", action: "clear", className: "control span-two" },
@@ -138,9 +139,10 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
     };
   });
 
+  const xrayTag = useXrayState("Calculator", error ? "error" : status === "ready" && expression ? "typing" : "idle");
   const statusDetails = getStatus(status, error);
   return (
-    <section className="calculator-card" id="calculator" tabIndex={-1} aria-label="Calculator" data-component="Calculator">
+    <section className="calculator-card" id="calculator" tabIndex={-1} aria-label="Calculator" data-component="Calculator" data-xray={xrayTag}>
       <p className={`status-message status-${status}`} role="status" aria-label={`${statusDetails.label} status`}>
         <span aria-hidden="true" className="status-mark" />
         <strong>{translate(statusDetails.label.toLowerCase(), preferences.locale)}</strong>

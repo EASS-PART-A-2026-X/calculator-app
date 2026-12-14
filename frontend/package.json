@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "e2e": "playwright test",
-    "test": "node --test src/*.test.js",
+    "test": "node --test src/*.test.js src/xray/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

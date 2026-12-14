@@ -221,6 +221,26 @@ button:disabled { cursor: not-allowed; }
 .update-banner button { padding: 6px 10px; border: 0; border-radius: var(--radius-sm); color: var(--text); background: var(--raised); font-size: .72rem; }
 .update-banner button:last-child { color: #fff; background: var(--accent); }
 
+/* ---- X-ray mode ---- */
+.xray-on [data-component] { position: relative; outline: 2px dashed var(--success); outline-offset: 3px; }
+.xray-on [data-component]::before { position: absolute; z-index: 1; top: -11px; left: 10px; padding: 0 6px; border-radius: 4px; color: var(--deep); background: var(--success); content: attr(data-xray); font: 600 .66rem/1.5 var(--font-mono); pointer-events: none; white-space: nowrap; }
+.inspector { position: sticky; top: 0; height: 100vh; padding: var(--space-4); overflow-y: auto; background: var(--deep); font-size: .8rem; }
+.xray-title { font-size: 1.05rem; font-weight: 600; }
+.xray-sub { margin: 4px 0 var(--space-4); color: var(--muted); }
+.xray-section { margin-bottom: var(--space-5); }
+.xray-section h3 { margin: 0 0 var(--space-2); color: var(--success); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.xray-section ul { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; font-family: var(--font-mono); font-size: .74rem; }
+.xray-section li { overflow-wrap: anywhere; }
+.xray-empty { margin: 0; color: var(--muted); }
+.xray-name { color: var(--text); }
+.xray-state, .xray-method { color: var(--accent-text); }
+.xray-detail, .xray-ms, .xray-path { color: var(--muted); }
+.s-ok { color: var(--success); }
+.s-warn { color: var(--warning); }
+.s-bad { color: var(--danger); }
+.xray-tip { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); color: var(--text-2); }
+@media (max-width: 1023px) { .inspector { position: static; height: auto; } }
+
 /* ---- Responsive ---- */
 @media (max-width: 1023px) {
   .app, .app.xray-on { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "rail main" "rail sidebar" "rail inspector"; grid-template-rows: auto auto 1fr; }

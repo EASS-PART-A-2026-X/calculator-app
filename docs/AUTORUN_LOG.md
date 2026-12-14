@@ -296,7 +296,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 19 | DONE |
 | 20 | DONE |
 | 21 | DONE |
-| 22–24 | TODO |
+| 22 | DONE |
+| 23–24 | TODO |
 
 ## R3.2 Decision log
 - D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
@@ -310,6 +311,9 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - D-20: Old status line (`status-message`) kept inside the calculator card (it carries i18n and offline state); old per-card header and status dot removed, the top bar pill replaces them. Legacy token aliases removed (D-16 done).
 - D-21: Chat panel = `AskAi.jsx` (state, composer) + `Message.jsx` (`UserMessage`, `BotMessage`). 422 bubbles also get `role="alert"` (the existing e2e test requires it) but no Retry. Old error bubbles are dropped when a new attempt starts, so there is at most one alert. Messages are in memory only. "Edit numbers" goes through `App` (`prefill`) to the create form.
 - D-22: Network error text in the Saved panel is now "Can't reach the server. Your input is kept." (spec); the two e2e assertions that matched "Server unreachable" were updated in the same phase. The chat's own network message is unchanged.
+- D-23: X-ray store records requests/states/events always (small bounded lists, so switching on shows what just happened); only subscribing and rendering are gated by the toggle. `App` reads the flag with `useSyncExternalStore(subscribe, isOn)`, so it re-renders only when the flag flips.
+- D-24: The outline tag text comes from `useXrayState`, which returns the same `Component · state` string it reported to the store (so tag and panel never disagree). Health polling is not logged in X-ray (D-18).
+- D-25: `npm test` script now also matches `src/xray/*.test.js`.
 
 ## R3.4 Action log
 
@@ -335,3 +339,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `SavedCalculations.jsx`: error banners moved to the top of the panel (`role="alert"`, danger tint, Retry); loading = 4 skeleton rows of varying width, `aria-busy`, actions disabled; empty state = icon tile, title, help line, button. Reduced motion: the global rule removes the pulse.
 - e2e: 2 assertions updated (D-22); new test for the loading state.
 - Result: `npm test` 45 pass; `npm run e2e` 22 passed before the new test, saved-calculations spec 8 passed after it.
+
+### Phase 22
+- New `src/xray/` (`xrayStore.js`, `useXrayState.js`, `XrayPanel.jsx`); `api.js` logs every request (status, `ERR`, `TIMEOUT`, ms); `analytics.js` `track()` also calls `logEvent`; hooks in Calculator (idle/typing/error), History (n items), SavedCalculations (loading/ready/empty/error), AskAi (ready/asking/error); Rail toggle `X-ray mode` (`aria-pressed`); dashed success outlines + mono tags; inspector column with sections Components and state / Network / Analytics events and the 503 tip.
+- Tests: `xrayStore.test.js` (5), +1 in `api.test.js`, +1 in `analytics.test.js`; e2e `xray.spec.js` (toggle, `POST /api/calculations 201`, off hides it; AI 503 visible).
+- Result: `npm test` 52 pass; build ok; `npm run e2e` 28 passed (desktop + mobile).

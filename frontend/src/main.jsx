@@ -1,4 +1,4 @@
-import { Component, StrictMode, useEffect, useState } from "react";
+import { Component, StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { HISTORY_LIMIT, loadHistory, saveHistory } from "./history.js";
@@ -12,6 +12,8 @@ import Sidebar from "./layout/Sidebar.jsx";
 import TopBar from "./layout/TopBar.jsx";
 import { useBackendHealth } from "./layout/useHealth.js";
 import { initAnalytics } from "./analytics.js";
+import XrayPanel from "./xray/XrayPanel.jsx";
+import { isOn, setOn, subscribe } from "./xray/xrayStore.js";
 
 class ErrorBoundary extends Component {
   state = { failed: false };
@@ -55,6 +57,7 @@ function App() {
   const [prefill, setPrefill] = useState(null); // numbers the chat sends to the create form
   const [ai, setAi] = useState("unknown"); // "unknown" | "online" | "offline", from the last Ask
   const backend = useBackendHealth();
+  const xray = useSyncExternalStore(subscribe, isOn); // re-renders only when the flag flips
 
   useEffect(() => {
     saveHistory(history);
@@ -69,7 +72,7 @@ function App() {
   const addHistory = (entry) => setHistory((items) => [entry, ...items].slice(0, HISTORY_LIMIT));
 
   return (
-    <div className="app">
+    <div className={`app ${xray ? "xray-on" : ""}`}>
       {updateRegistration && (
         <aside className="update-banner" role="status">
           <span><strong>Update ready.</strong> Refresh when you are ready; your current expression will be kept.</span>
@@ -79,7 +82,7 @@ function App() {
           </div>
         </aside>
       )}
-      <Rail onGo={goTo} />
+      <Rail onGo={goTo} xrayOn={xray} onToggleXray={() => setOn(!xray)} />
       <Sidebar
         history={history}
         onClearHistory={() => setHistory([])}
@@ -100,6 +103,7 @@ function App() {
           />
         </div>
       </main>
+      {xray && <XrayPanel />}
     </div>
   );
 }

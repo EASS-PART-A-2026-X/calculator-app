@@ -24,7 +24,7 @@ function RailButton({ icon, label, onClick, pressed }) {
   );
 }
 
-export default function Rail({ onGo }) {
+export default function Rail({ onGo, xrayOn, onToggleXray }) {
   return (
     <nav className="rail" aria-label="Main">
       <span className="rail-mark" aria-hidden="true">
@@ -37,6 +37,7 @@ export default function Rail({ onGo }) {
       <RailButton icon="saved" label="Saved" onClick={() => onGo("saved")} />
       <RailButton icon="ask" label="Ask the bot" onClick={() => onGo("ask")} />
       <span className="rail-spacer" />
+      <RailButton icon="xray" label="X-ray mode" pressed={xrayOn} onClick={onToggleXray} />
       <RailButton icon="settings" label="Settings" onClick={() => onGo("preferences")} />
     </nav>
   );

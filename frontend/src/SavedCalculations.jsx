@@ -15,6 +15,7 @@ import {
   OPERATION_SYMBOLS,
   saveSavedDraft,
 } from "./savedDraft.js";
+import { useXrayState } from "./xray/useXrayState.js";
 
 // Cross-field errors (e.g. "cannot divide by zero") arrive without a field; they belong to the second number.
 const OPERATIONS = Object.keys(OPERATION_SYMBOLS);
@@ -202,8 +203,10 @@ export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
   const setField = (name) => (value) => setForm((current) => ({ ...current, [name]: value }));
   const setEditField = (name) => (value) => setEditForm((current) => ({ ...current, [name]: value }));
 
+  const xrayTag = useXrayState("SavedCalculations", loading ? "loading" : loadError ? "error" : items.length ? "ready" : "empty");
+
   return (
-    <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations">
+    <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations" data-xray={xrayTag}>
       <h2 id="saved-title" className="side-title">Saved · server</h2>
 
       {/* Error banners sit at the top of the panel; the form below keeps its values. */}
