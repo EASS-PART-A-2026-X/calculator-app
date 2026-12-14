@@ -52,6 +52,7 @@ function App() {
   const [preferences, setPreferences] = useState(() => loadPreferences());
   const [updateRegistration, setUpdateRegistration] = useState(null);
   const [savedVersion, setSavedVersion] = useState(0); // bumped when the chat saves, so the list reloads
+  const [prefill, setPrefill] = useState(null); // numbers the chat sends to the create form
   const [ai, setAi] = useState("unknown"); // "unknown" | "online" | "offline", from the last Ask
   const backend = useBackendHealth();
 
@@ -86,13 +87,17 @@ function App() {
         backend={backend}
         ai={ai}
       >
-        <SavedCalculations refreshKey={savedVersion} />
+        <SavedCalculations refreshKey={savedVersion} prefill={prefill} />
       </Sidebar>
       <main className="main">
         <TopBar backend={backend} />
         <div className="main-row">
           <Calculator preferences={preferences} setPreferences={setPreferences} onCalculated={addHistory} />
-          <AskAi onSaved={() => setSavedVersion((n) => n + 1)} onAiResult={(ok) => setAi(ok ? "online" : "offline")} />
+          <AskAi
+            onSaved={() => setSavedVersion((n) => n + 1)}
+            onAiResult={(ok) => setAi(ok ? "online" : "offline")}
+            onEditNumbers={(answer) => setPrefill({ ...answer })}
+          />
         </div>
       </main>
     </div>

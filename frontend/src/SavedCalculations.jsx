@@ -67,7 +67,7 @@ function OperationSelect({ id, label, value, onChange, disabled, error }) {
   );
 }
 
-export default function SavedCalculations({ refreshKey = 0 }) {
+export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -101,6 +101,14 @@ export default function SavedCalculations({ refreshKey = 0 }) {
   useEffect(() => {
     load();
   }, [refreshKey]);
+
+  // "Edit numbers" in the chat fills the create form with the bot's reading and focuses it.
+  useEffect(() => {
+    if (!prefill) return;
+    setForm({ a: String(prefill.a), operation: prefill.operation, b: String(prefill.b) });
+    setFieldErrors({});
+    firstInput.current?.focus();
+  }, [prefill]);
 
   // Keep the draft while the user types; it is cleared only after a successful save.
   useEffect(() => {

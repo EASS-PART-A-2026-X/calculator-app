@@ -294,7 +294,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 17 | DONE |
 | 18 | DONE |
 | 19 | DONE |
-| 20–24 | TODO |
+| 20 | DONE |
+| 21–24 | TODO |
 
 ## R3.2 Decision log
 - D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
@@ -306,6 +307,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - D-18: Backend status uses a new `checkHealth()` in `api.js` that is NOT built on `request()`, so a failed poll does not fire `api_unreachable`. AI status = outcome of the last Ask (422 counts as online); no extra AI calls.
 - D-19: The chat saves bump a `refreshKey` so `SavedCalculations` reloads (instead of AskAi living inside it).
 - D-20: Old status line (`status-message`) kept inside the calculator card (it carries i18n and offline state); old per-card header and status dot removed, the top bar pill replaces them. Legacy token aliases removed (D-16 done).
+- D-21: Chat panel = `AskAi.jsx` (state, composer) + `Message.jsx` (`UserMessage`, `BotMessage`). 422 bubbles also get `role="alert"` (the existing e2e test requires it) but no Retry. Old error bubbles are dropped when a new attempt starts, so there is at most one alert. Messages are in memory only. "Edit numbers" goes through `App` (`prefill`) to the create form.
 
 ## R3.4 Action log
 
@@ -321,3 +323,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ### Phase 19
 - New `src/layout/` (`Rail`, `Sidebar`, `TopBar`, `ServiceStatus`, `useHealth`), `src/Calculator.jsx`; `main.jsx` now composes regions; `SavedCalculations` in the sidebar (logic unchanged apart from `refreshKey`); `AskAi` in Main (old form, restyled next phase). Grid layout: 4 regions >=1024, rail + stacked 768-1023, bottom tab bar <768. Stylesheet rewritten on the new tokens.
 - Result: `npm test` 45 pass; build ok; `npm run e2e` 20 passed unchanged (desktop + mobile).
+
+### Phase 20
+- Chat-style Ask the bot per spec (bubbles, BOT pill, Save / Edit numbers, 422 warning, 503 alert + Retry, text kept on failure, auto-scroll).
+- New e2e `Edit numbers copies the bot's reading into the create form`.
+- Result: `npm test` 45 pass; build ok; `npm run e2e` ask-ai 10 passed (all 20 earlier tests still pass: full run 20 passed before the new test).

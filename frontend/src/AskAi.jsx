@@ -1,120 +1,114 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EVENTS, track } from "./analytics.js";
 import { createCalculation, parseText } from "./api.js";
-import { OPERATION_SYMBOLS } from "./savedDraft.js";
+import { BotMessage, UserMessage } from "./Message.jsx";
 
-const AI_DOWN_MESSAGE = "AI assistant unavailable, you can still save calculations manually.";
+let nextId = 1; // message keys; the list lives only in memory for this session
 
-// Which message to show for each kind of failure.
-function askMessage(error) {
-  if (error.status === 503) return AI_DOWN_MESSAGE;
-  if (error.kind === "network") return "Server unreachable. Check that the backend is running, then retry.";
-  if (error.kind === "validation") return error.message; // e.g. "I need exactly two numbers"
-  return error.message || "Something went wrong. Please retry.";
-}
-
-export default function AskAi({ onSaved, onAiResult }) {
+// Chat-style "Ask the bot". The typed text stays in the composer until the AI answers.
+export default function AskAi({ onSaved, onAiResult, onEditNumbers }) {
   const [text, setText] = useState("");
+  const [messages, setMessages] = useState([]);
   const [asking, setAsking] = useState(false);
-  const [answer, setAnswer] = useState(null); // { operation, a, b, explanation }
-  const [error, setError] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [savingId, setSavingId] = useState(null);
+  const listRef = useRef(null);
 
-  const ask = async (event) => {
+  // Newest message at the bottom: keep it in view.
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages]);
+
+  const patch = (id, changes) =>
+    setMessages((items) => items.map((m) => (m.id === id ? { ...m, ...changes } : m)));
+
+  // `retry` re-sends the same text without adding a second user bubble.
+  const ask = async (event, retry = false) => {
     event?.preventDefault();
-    if (!text.trim()) {
-      setError({ kind: "validation", message: "Type a question first, for example: what is 15% of 80" });
+    const question = text.trim();
+    // Old error bubbles go away when a new attempt starts, so only the latest one is shown.
+    const dropErrors = (items) => items.filter((m) => !m.error);
+    if (!question) {
+      const error = { kind: "validation", message: "Type a question first, for example: what is 15% of 80" };
+      setMessages((items) => [...dropErrors(items), { id: nextId++, role: "bot", error }]);
       return;
     }
+    setMessages((items) => (retry ? dropErrors(items) : [...dropErrors(items), { id: nextId++, role: "user", text: question }]));
     setAsking(true);
-    setError(null);
-    setAnswer(null);
-    setSaved(false);
-    setSaveError(null);
     try {
-      setAnswer(await parseText(text.trim()));
+      const answer = await parseText(question);
       track(EVENTS.aiParseSucceeded);
       onAiResult?.(true);
+      setMessages((items) => [...items, { id: nextId++, role: "bot", answer }]);
+      setText("");
     } catch (caught) {
       track(EVENTS.aiParseFailed, { kind: caught.kind });
       // A 422 means the AI answered ("I need two numbers"), so the service itself is up.
       onAiResult?.(caught.kind === "validation");
-      setError(caught); // the typed text stays in the input
+      setMessages((items) => [...items, { id: nextId++, role: "bot", error: caught }]);
     } finally {
       setAsking(false);
     }
   };
 
-  const save = async () => {
-    setSaving(true);
-    setSaveError(null);
+  const save = async (message) => {
+    setSavingId(message.id);
+    patch(message.id, { saveError: null });
     try {
-      await createCalculation({ operation: answer.operation, a: answer.a, b: answer.b });
+      const { operation, a, b } = message.answer;
+      await createCalculation({ operation, a, b });
       track(EVENTS.calculationCreated);
-      setSaved(true);
-      setAnswer(null);
-      setText("");
+      patch(message.id, { saved: true });
       onSaved?.();
     } catch (caught) {
-      setSaveError(caught);
+      patch(message.id, { saveError: caught });
     } finally {
-      setSaving(false);
+      setSavingId(null);
     }
   };
 
   return (
     <section className="ask-ai chat-panel" id="ask" tabIndex={-1} aria-labelledby="ask-ai-title" data-component="AskAi">
-      <h3 id="ask-ai-title">Ask in words</h3>
-      <form className="ask-ai-form" onSubmit={ask}>
-        <div className="saved-field">
-          <label htmlFor="ask-text">Your question</label>
-          <input
-            id="ask-text"
-            type="text"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="what is 15% of 80"
-            disabled={asking}
-          />
-        </div>
-        <button type="submit" disabled={asking || saving}>
+      <h3 id="ask-ai-title">Ask the bot</h3>
+      <p className="chat-hint">Describe a calculation in words and the bot reads the numbers for you.</p>
+
+      <div className="chat-list" ref={listRef} role="log" aria-label="Conversation">
+        {messages.length === 0 && <p className="chat-empty">Try: what is 15% of 80</p>}
+        {messages.map((message) =>
+          message.role === "user" ? (
+            <UserMessage key={message.id} text={message.text} />
+          ) : (
+            <BotMessage
+              key={message.id}
+              message={message}
+              busy={asking || savingId === message.id}
+              onSave={() => save(message)}
+              onEdit={() => onEditNumbers?.(message.answer)}
+              onRetry={() => ask(null, true)}
+            />
+          ),
+        )}
+      </div>
+
+      <form className="composer" onSubmit={ask}>
+        <label htmlFor="ask-text" className="sr-only">
+          Your question
+        </label>
+        <input
+          id="ask-text"
+          type="text"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="Ask in words, e.g. divide 144 by 12"
+          disabled={asking}
+        />
+        <button type="submit" className="primary send" disabled={asking}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 12l16-8-6 16-3-7z" />
+          </svg>
           {asking ? "Asking…" : "Ask"}
         </button>
       </form>
-
-      {error && (
-        <div className="saved-error" role="alert">
-          <p>{askMessage(error)}</p>
-          {error.kind !== "validation" && (
-            <button type="button" onClick={ask} disabled={asking}>
-              Retry
-            </button>
-          )}
-        </div>
-      )}
-
-      {answer && (
-        <div className="ask-ai-answer" aria-live="polite">
-          <p>
-            <strong>
-              {answer.a} {OPERATION_SYMBOLS[answer.operation]} {answer.b}
-            </strong>
-          </p>
-          <p>{answer.explanation}</p>
-          <button type="button" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </button>
-          {saveError && (
-            <p className="saved-field-error" role="alert">
-              {saveError.kind === "validation" ? saveError.message : "Could not save. Please retry."}
-            </p>
-          )}
-        </div>
-      )}
-
-      {saved && <p className="ask-ai-saved">Saved to your calculations.</p>}
     </section>
   );
 }
