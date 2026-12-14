@@ -21,7 +21,7 @@ const OPERATIONS = Object.keys(OPERATION_SYMBOLS);
 
 // One clear message per error kind.
 function messageFor(error) {
-  if (error.kind === "network") return "Server unreachable. Check that the backend is running, then retry.";
+  if (error.kind === "network") return "Can't reach the server. Your input is kept.";
   if (error.kind === "validation") return "Please fix the highlighted fields.";
   if (error.kind === "not_found") return "That calculation no longer exists.";
   return error.message || "The server had a problem. Please retry.";
@@ -206,17 +206,18 @@ export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
     <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations">
       <h2 id="saved-title" className="side-title">Saved · server</h2>
 
-      <form className="saved-form" onSubmit={submitCreate} noValidate>
-        <Field id="new-a" label="First number" value={form.a} onChange={setField("a")} error={fieldErrors.a} disabled={busy} inputRef={firstInput} />
-        <OperationSelect id="new-operation" label="Operation" value={form.operation} onChange={setField("operation")} disabled={busy} error={fieldErrors.operation} />
-        <Field id="new-b" label="Second number" value={form.b} onChange={setField("b")} error={fieldErrors.b ?? fieldErrors.form} disabled={busy} />
-        <button type="submit" className="saved-primary" disabled={disabled}>
-          {busy ? "Saving…" : "Save calculation"}
-        </button>
-      </form>
+      {/* Error banners sit at the top of the panel; the form below keeps its values. */}
+      {!loading && loadError && (
+        <div className="saved-error banner" role="alert">
+          <p>{messageFor(loadError)}</p>
+          <button type="button" onClick={load}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {formError && (
-        <div className="saved-error" role="alert">
+        <div className="saved-error banner" role="alert">
           <p>{messageFor(formError)}</p>
           {formError.kind !== "validation" && (
             <button type="button" onClick={submitCreate} disabled={disabled}>
@@ -226,26 +227,32 @@ export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
         </div>
       )}
 
+      <form className="saved-form" onSubmit={submitCreate} noValidate>
+        <Field id="new-a" label="First number" value={form.a} onChange={setField("a")} error={fieldErrors.a} disabled={busy} inputRef={firstInput} />
+        <OperationSelect id="new-operation" label="Operation" value={form.operation} onChange={setField("operation")} disabled={busy} error={fieldErrors.operation} />
+        <Field id="new-b" label="Second number" value={form.b} onChange={setField("b")} error={fieldErrors.b ?? fieldErrors.form} disabled={busy} />
+        <button type="submit" className="saved-primary" disabled={disabled}>
+          {busy ? "Saving…" : "Save calculation"}
+        </button>
+      </form>
+
       {loading && (
         <ul className="saved-list" aria-busy="true" aria-label="Loading saved calculations">
-          {[1, 2, 3].map((n) => (
-            <li key={n} className="saved-skeleton" data-testid="skeleton-row" />
+          {[90, 70, 82, 60].map((width) => (
+            <li key={width} className="saved-skeleton" data-testid="skeleton-row" style={{ width: `${width}%` }} />
           ))}
         </ul>
       )}
 
-      {!loading && loadError && (
-        <div className="saved-error" role="alert">
-          <p>{messageFor(loadError)}</p>
-          <button type="button" onClick={load}>
-            Retry
-          </button>
-        </div>
-      )}
-
       {!loading && !loadError && items.length === 0 && (
         <div className="saved-empty">
-          <p>No saved calculations yet.</p>
+          <span className="empty-tile" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 4h14v17l-7-4-7 4z" />
+            </svg>
+          </span>
+          <p className="empty-title">No saved calculations yet.</p>
+          <p className="empty-help">Save one below, or ask the bot and press Save.</p>
           <button type="button" onClick={() => firstInput.current?.focus()}>
             Save your first calculation
           </button>

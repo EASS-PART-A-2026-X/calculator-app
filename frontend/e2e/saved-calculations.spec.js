@@ -50,7 +50,7 @@ test("API failure shows an error and Retry; the form keeps its values", async ({
   await saveButton(page).click();
 
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Server unreachable");
+  await expect(alert).toContainText("Can't reach the server");
   await expect(firstNumber(page)).toHaveValue("7");
   await expect(secondNumber(page)).toHaveValue("8");
 
@@ -68,8 +68,20 @@ test("API failure shows an error and Retry; the form keeps its values", async ({
 test("list load failure shows an error with Retry", async ({ page }) => {
   await page.route("**/api/**", (route) => route.abort());
   await page.goto("/");
-  await expect(page.getByRole("alert")).toContainText("Server unreachable");
+  await expect(page.getByRole("alert")).toContainText("Can't reach the server");
   await page.unroute("**/api/**");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+});
+
+test("loading state shows 4 skeleton rows while the list is fetched", async ({ page }) => {
+  await page.route("**/api/calculations", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("skeleton-row")).toHaveCount(4);
+  await expect(page.locator('[aria-busy="true"]')).toBeVisible();
+  await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+  await expect(page.getByTestId("skeleton-row")).toHaveCount(0);
 });
