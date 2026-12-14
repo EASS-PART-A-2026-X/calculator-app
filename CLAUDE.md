@@ -4,9 +4,12 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
 
 @AGENTS.md
 
-**Run 3 (redesign + X-ray, phases 17–24) is complete.**
+**Run 3 (redesign + X-ray, phases 17–24) is complete and merged.** Order of the next work:
 
-**Current run: Run 4 — security hardening, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"). Start at Phase 25: it first checks that Run 3 is merged. Log every decision in `docs/AUTORUN_LOG.md` as you go.**
+1. **Fixes batch 1** (layout bugs FIX-01 to FIX-04): follow `docs/FIXES.md`, log in `docs/FIXES_LOG.md`.
+   Bugs and small improvements always go through `docs/FIXES.md` (process + queue).
+2. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), only after the
+   fixes batch is merged. Log every decision in `docs/AUTORUN_LOG.md` as you go.
 
 Claude Code specifics:
 - `.claude/settings.json` (local, not committed) allows uv/npm/docker/git commands and denies `git push`,
