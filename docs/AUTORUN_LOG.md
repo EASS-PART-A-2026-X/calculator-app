@@ -298,7 +298,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 21 | DONE |
 | 22 | DONE |
 | 23 | DONE |
-| 24 | TODO |
+| 24 | DONE |
 
 ## R3.2 Decision log
 - D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
@@ -352,3 +352,22 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Screenshots `docs/screenshots/redesign-390.png`, `-768.png`, `-1280.png`, `-xray.png` (viewed: layout stacks as specced, rail becomes bottom bar on 390).
 - Fixes: min-height 44px for controls on phones/touch screens; X-ray tags no longer overlap sidebar titles; danger buttons use dark text (D-27). Global `:focus-visible` ring (accent-text) on every control. Muted text `#9aa0ac` on surface `#16181d` is above 4.5:1.
 - Result: `npm run e2e` 32 passed (desktop + mobile; includes the 3 overflow tests and the touch-target test).
+
+### Phase 24
+- README: new "The app" screenshot (old `docs/screenshot.png` removed) and "Design and X-ray mode" section with the 503 demo; layout row updated. AGENTS.md: status, repo layout, new gotchas. CLAUDE.md: Run 3 marked complete.
+- Regression: backend `55 passed`, ruff check + format clean; ai-service `36 passed`, ruff check + format clean; frontend `npm test` 52 pass, build ok, `npm run e2e` 32 passed (desktop + mobile). Clean clone of `autorun/redesign` in a temp dir: `docker compose up --build --wait` all three Healthy with no keys; smoke steps from `ci.yml` (UI, health, create, update, AI parse, AI down gives 503, delete, empty list) all passed; `docker compose down -v`, clone and `calculato-*` images removed. Evals not re-run (ai-service untouched).
+
+## R3.5 Final report
+
+**Delivered:** phases 17-24 DONE, 0 BLOCKED, branch `autorun/redesign`, one commit per phase, local tag `redesign-ready`. Nothing pushed, `main` untouched.
+
+| Area | Result |
+| --- | --- |
+| Design | New tokens, Inter + JetBrains Mono, rail / sidebar / main / inspector grid, mobile bottom tab bar |
+| Ask the bot | Chat bubbles, Save / Edit numbers, 422 warning, 503 alert + Retry, text kept |
+| States | 4-row skeleton, empty tile, top error banner with Retry |
+| X-ray | Store + hook + inspector: component state, network log, analytics events; zero render cost when off |
+| Tests | frontend unit 44 -> 52, e2e 20 -> 32 (X-ray, loading, Edit numbers, overflow, touch targets) |
+| Course rule | Compose from a clean clone still works with no keys; backend and ai-service untouched |
+
+**Needs human:** push `autorun/redesign`, open the PR, wait for CI green, merge with "Create a merge commit" (the mirror then redeploys Vercel). Look at the live page once: Google Fonts and the `/api/health` rewrite on Vercel were never exercised live. Two e2e assertions changed text (D-22). Updating the old screenshot reference in the Discord/course posts is up to you.
