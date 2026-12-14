@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateExpression, formatResult, toggleSign } from "./calculator.js";
+import { displayFontStep, evaluateExpression, formatResult, toggleSign } from "./calculator.js";
 
 test("supports postfix percentages", () => {
   assert.equal(evaluateExpression("50%"), 0.5);
@@ -49,4 +49,13 @@ test("rejects division by zero and malformed expressions", () => {
 test("rejects unsupported characters", () => {
   assert.throws(() => evaluateExpression("2 ** 3"), /Invalid expression/);
   assert.throws(() => evaluateExpression("2 + alert(1)"), /Invalid character/);
+});
+
+test("display font steps down as the text gets longer", () => {
+  assert.equal(displayFontStep(""), "large");
+  assert.equal(displayFontStep("12345678"), "large");
+  assert.equal(displayFontStep("123456789"), "medium");
+  assert.equal(displayFontStep("1234567890123"), "medium");
+  assert.equal(displayFontStep("12345678901234"), "small");
+  assert.equal(displayFontStep("3.1633747901E12".repeat(10)), "small");
 });

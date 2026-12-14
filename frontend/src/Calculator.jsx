@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { evaluateExpression, formatResult, toggleSign } from "./calculator.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { displayFontStep, evaluateExpression, formatResult, toggleSign } from "./calculator.js";
 import { getStatus } from "./status.js";
 import { resetPreferences, savePreferences } from "./preferences.js";
 import { loadDraft, saveDraft } from "./pwa.js";
@@ -38,6 +38,7 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
   const [error, setError] = useState("");
   const [status, setStatus] = useState("loading");
   const justCalculated = useRef(false);
+  const outputRef = useRef(null);
 
   const display = expression || "0";
 
@@ -100,6 +101,11 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
     if ("vibrate" in navigator) navigator.vibrate(8);
   };
 
+  // Past the smallest font the text still overflows: keep the newest characters in view
+  useLayoutEffect(() => {
+    if (outputRef.current) outputRef.current.scrollLeft = outputRef.current.scrollWidth;
+  }, [display]);
+
   useEffect(() => {
     saveDraft(expression);
   }, [expression]);
@@ -151,7 +157,7 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
 
         <div className={`display ${error ? "display-error" : ""}`} role={error ? "alert" : undefined}>
           <span className="expression-preview">{error || (expression ? translate("readyMessage", preferences.locale) : "")}</span>
-          <output aria-label="Calculator display">{display}</output>
+          <output aria-label="Calculator display" data-size={displayFontStep(display)} ref={outputRef}>{display}</output>
         </div>
 
         <div className={`keypad ${preferences.compactKeypad ? "keypad-compact" : ""}`}>

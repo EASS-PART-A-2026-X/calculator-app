@@ -78,7 +78,7 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 
 Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (reason)` · `PARKED (waits for owner)`.
 
-### FIX-01 · The calculator card grows with a long expression · IN PROGRESS
+### FIX-01 · The calculator card grows with a long expression · DONE (batch 1, see FIXES_LOG)
 - **Seen:** live site, 2026-12-14, by the reviewing agent (measured in the browser).
   At 1366×768 the card is 300px wide when empty, 470px at 15 characters, 998px at 35, 2054px at 75 (the page then
   scrolls sideways: `scrollWidth` 2418). At 390×844 (phone) the card becomes 1658–2186px wide. The font stays 44px.

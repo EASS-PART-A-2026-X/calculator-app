@@ -50,14 +50,39 @@ across all batches (the next free number is one above the highest in this file; 
 ### Status
 | Item | Status | Commit |
 | --- | --- | --- |
-| FIX-01 | IN PROGRESS | |
+| FIX-01 | DONE | (this commit) |
 | FIX-02 | IN PROGRESS | |
 | FIX-03 | IN PROGRESS | |
 | FIX-04 | IN PROGRESS | |
 
 ### Decisions
+### FD-01 · FIX-01 · Font steps and thresholds
+- Context: the display font must shrink as text grows, in a fixed-width card (300px, about 228px of text room).
+- Options: (a) measure the text in JS and scale to fit; (b) three fixed steps chosen by text length; (c) CSS only.
+- Choice: (b). `displayFontStep(text)` in `frontend/src/calculator.js`: up to 8 characters `large` (unchanged 44px size),
+  up to 13 `medium` (1.75rem), more `small` (1.25rem). The step is set as `data-size` on the display `<output>` and
+  styled in `styles.css` (`.display output[data-size=...]`).
+- Why: simple to read and to unit test; no measuring code. The thresholds come from the mono font's width of about
+  0.6em per character.
+- To change later: the two numbers in `displayFontStep` and the two font sizes in `styles.css`.
+
+### FD-02 · FIX-01 · Keep the newest characters in view
+- Context: past the smallest font a long expression still overflows the display.
+- Options: right-align with `direction: rtl` (breaks operators order); scroll the output to its end.
+- Choice: `useLayoutEffect` in `Calculator.jsx` sets `scrollLeft = scrollWidth` on the output whenever the text changes.
+- Why: keeps the text direction normal; the output already has `overflow: auto` with the scrollbar hidden.
+- To change later: the effect in `Calculator.jsx`.
 
 ### Action log
+#### FIX-01
+- Reproduced: new e2e `FIX-01 ... (1280x720)` and `(390x844)` in `frontend/e2e/layout.spec.js` failed on the card width
+  (`toBeLessThanOrEqual(1)`); the unit test failed because `displayFontStep` did not exist.
+- Files: `frontend/src/styles.css` (`min-width: 0` on `.calculator-card`, also in the phone media query; font steps),
+  `frontend/src/Calculator.jsx`, `frontend/src/calculator.js`, `frontend/src/calculator.test.js`, `frontend/e2e/layout.spec.js` (new).
+- Decisions: FD-01, FD-02.
+- Checks: `npm test` → 53 pass; `npm run build` OK; `npm run e2e` → 39 passed, 9 skipped (desktop + mobile).
+  One earlier full run failed once in `responsive.spec.js` "rail and sidebar reach the bottom..." (Status card not fully
+  in viewport); it passes on the base code, alone, twice, and in the next full run, so I treated it as flaky and did not change it.
 - Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
 
 ### Report
