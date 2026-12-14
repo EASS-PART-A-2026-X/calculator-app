@@ -86,10 +86,10 @@ across all batches (the next free number is one above the highest in this file; 
 ### Status
 | Item | Status | Commit |
 | --- | --- | --- |
-| FIX-01 | DONE | (this commit) |
-| FIX-02 | DONE | (this commit) |
-| FIX-03 | DONE | (this commit) |
-| FIX-04 | DONE | (this commit) |
+| FIX-01 | DONE | b638ba0 |
+| FIX-02 | DONE | dade2fb |
+| FIX-03 | DONE | 137072b |
+| FIX-04 | DONE | 1328bdc |
 
 ### Decisions
 ### FD-01 · FIX-01 · Font steps and thresholds
@@ -143,5 +143,25 @@ across all batches (the next free number is one above the highest in this file; 
 - Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
 
 ### Report
+| Item | Result | Tests added | Before → after |
+| --- | --- | --- | --- |
+| FIX-01 | DONE. Fixed card width, font steps (large / medium / small), newest characters stay visible | unit `displayFontStep`; e2e at 1280×720 and 390×844 | card 300px → 2054px wide with 75 chars; now unchanged (±1px), no sideways scroll |
+| FIX-02 | DONE. History rows inside the sidebar, expression ellipsis + tooltip, result wraps | e2e `FIX-02` | row right edge 520px → inside the 316px content edge |
+| FIX-03 | DONE. Live `= result` preview, no repeated Ready hint | unit `previewResult`; e2e `typing shows a live result preview` | `Ready to calculate12+3` → `= 15` |
+| FIX-04 | DONE. Equal panel heights side by side, chat list fills and scrolls; wrapped layout unchanged | e2e `FIX-04` | height difference 259px → 0 (both 645.5px) |
+
+Totals: unit tests 45 → 54; e2e 38 → 43 passed (desktop + mobile; the new layout tests run on desktop only).
+Docs: the four screenshots in `docs/screenshots/` were regenerated (`SCREENSHOTS=1 npx playwright test responsive -g screenshots`).
+Only the frontend changed, so the backend, ai-service and Docker checks were not run.
+
+Flaky tests seen (not changed): `responsive.spec.js` "rail and sidebar reach the bottom..." failed once in a full run,
+and my own FIX-04 test failed once before I added `expect.poll`. Both passed on every rerun.
+
+Noticed, not fixed (not in the queue): the sidebar title in the 1280px screenshot reads `Calculato` (cut off by the
+`3 services` pill). Add it as a FIX item if you want it fixed.
 
 ### Needs human
+- Push `fix/batch-1-layout`, open the PR, merge with "Create a merge commit".
+- If PR checks fail after ~2s with a billing message: merge on the local checks above and run the mirror by hand
+  (AGENTS.md section 7).
+- Ask the reviewing agent to check the live site (widths 1366, 1280, 390; a 60-digit input; a 30+ character history row).

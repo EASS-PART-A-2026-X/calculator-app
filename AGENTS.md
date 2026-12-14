@@ -24,8 +24,8 @@ so keep code simple and small. Prefer clarity over cleverness.
 0. **Redesign + X-ray learning layer (Run 3): code complete on branch `autorun/redesign`, tag `redesign-ready`.**
    Owner still has to push, open the PR, wait for CI and merge. Plan and spec: `docs/AUTORUN_PLAN.md` (phases 17–24),
    log: `docs/AUTORUN_LOG.md`. Approved mockup: https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
-0a. **Fixes batch 1 (layout): queued** in `docs/FIXES.md` (FIX-01 to FIX-04 open, FIX-05 parked), log in
-   `docs/FIXES_LOG.md`. Do it before Run 4.
+0a. **Fixes batch 1 (layout): code complete on branch `fix/batch-1-layout`** (FIX-01 to FIX-04 done, FIX-05 parked),
+   log in `docs/FIXES_LOG.md`. Owner still has to push, open the PR and merge. Do it before Run 4.
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
    review findings F1–F9). Starts after the Run 3 PR is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
