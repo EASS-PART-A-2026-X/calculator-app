@@ -284,3 +284,22 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | Course rule | Compose still runs from a clean clone with no keys, SQLite and offline model |
 
 **Gaps:** see Needs human. Vercel entrypoint by auto-detection (D-09). Cloud pieces were never exercised live.
+
+# Run 3 — Redesign + X-ray
+
+## R3.1 Status
+
+| Phase | Status |
+| --- | --- |
+| 17 | DONE |
+| 18–24 | TODO |
+
+## R3.2 Decision log
+- D-12: Branch `autorun/redesign` created from `origin/main` (`1eed6fd`, which already contains the keyboard fix PR #42), not from `fix/keyboard-focus`. Upstream tracking removed so a plain `git push` cannot target `main`.
+- D-13: Run 3 runs one phase per owner "go" (global workflow rule), not unattended.
+
+## R3.4 Action log
+
+### Phase 17
+- `git fetch`; switched to new `autorun/redesign` from `origin/main` carrying the uncommitted README change; no conflicts, no stash needed.
+- `.gitignore`: added `.claude/` and `*.code-workspace`. Committed README, AGENTS.md, CLAUDE.md, docs/AUTORUN_PLAN.md, log.

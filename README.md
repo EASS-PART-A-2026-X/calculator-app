@@ -197,6 +197,16 @@ flowchart LR
   end
 ```
 
+## Open-source contributions (EVIDENCE)
+
+Course requirement: 3 personal PRs merged into official repositories with more than 10,000 stars on the day the PR was opened. All three are merged.
+
+| # | Student / GitHub | Repo | License | Stars (date checked) | PR | Contribution | Merge commit | Status |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Ori / [@oriko9](https://github.com/oriko9) | [symfony/symfony](https://github.com/symfony/symfony) | [MIT](https://github.com/symfony/symfony/blob/6.4/LICENSE) | 31,459 (2026-11-19, PR opened same day) | [#68289](https://github.com/symfony/symfony/pull/68289) | Native-speaker review of 37 flagged Hebrew (he) Form/Validator translations; 4 wording fixes + 5 fixes to already-reviewed strings (Fix #64499) | [d3ef714](https://github.com/symfony/symfony/commit/d3ef71457acd3a2185a5628e675a0d8b90657cae) | ✅ Merged 2026-11-19 by nicolas-grekas |
+| 2 | Ori / [@oriko9](https://github.com/oriko9) | [filamentphp/filament](https://github.com/filamentphp/filament) | [MIT](https://github.com/filamentphp/filament/blob/4.x/LICENSE.md) | 32,552 (2026-11-24, PR opened same day) | [#21101](https://github.com/filamentphp/filament/pull/21101) | Added 208 missing Hebrew (he) translations (incl. new MFA and email-change files) + 3 fixes | [1824de0](https://github.com/filamentphp/filament/commit/1824de0f728942931ecc0359b33350133549f7c3) | ✅ Merged 2026-11-24 by danharrin |
+| 3 | Ori / [@oriko9](https://github.com/oriko9) | [usememos/memos](https://github.com/usememos/memos) | [MIT](https://github.com/usememos/memos/blob/main/LICENSE) | 64,670 (2026-11-24, PR opened same day) | [#6635](https://github.com/usememos/memos/pull/6635) | Translated 46 Hebrew strings still in English (usage limits, move up/down) + 3 fixes | [fe700aa](https://github.com/usememos/memos/commit/fe700aa90f4bcff5540b47d53dbd55a97dcee17e) | ✅ Merged 2026-11-26 by boojack |
+
 ## Engineering notes: multi-agent experiment and recovery
 
 The app was first built by two GitHub Copilot CLI agents (A and B) working in turns in one shared clone, driven by a local script (`scripts/copilot-loop.ps1`).
