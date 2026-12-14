@@ -38,6 +38,17 @@ test("shows a divide-by-zero error and recovers", async ({ page }) => {
   await expect(page.getByLabel("Calculator display")).toHaveText("0");
 });
 
+test("typing shows a live result preview, not the Ready hint", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.type("12+3");
+  await expect(page.locator(".display")).toContainText("= 15");
+  await expect(page.locator(".display")).not.toContainText("Ready to calculate");
+  await page.keyboard.type("+");
+  await expect(page.locator(".display")).not.toContainText("=");
+  await expect(page.getByLabel("Calculator display")).toHaveText("12+3+");
+  await expect(page.locator(".history-list li")).toHaveCount(0); // a preview never adds to the history
+});
+
 test("an empty display has no hint text (the status line already says Ready)", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("status", { name: "Ready status" })).toContainText("Ready to calculate");

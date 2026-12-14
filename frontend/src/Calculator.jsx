@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { displayFontStep, evaluateExpression, formatResult, toggleSign } from "./calculator.js";
+import { displayFontStep, evaluateExpression, formatResult, previewResult, toggleSign } from "./calculator.js";
 import { getStatus } from "./status.js";
 import { resetPreferences, savePreferences } from "./preferences.js";
 import { loadDraft, saveDraft } from "./pwa.js";
@@ -156,7 +156,7 @@ export default function Calculator({ preferences, setPreferences, onCalculated }
       </p>
 
         <div className={`display ${error ? "display-error" : ""}`} role={error ? "alert" : undefined}>
-          <span className="expression-preview">{error || (expression ? translate("readyMessage", preferences.locale) : "")}</span>
+          <span className="expression-preview">{error || previewResult(expression, preferences)}</span>
           <output aria-label="Calculator display" data-size={displayFontStep(display)} ref={outputRef}>{display}</output>
         </div>
 

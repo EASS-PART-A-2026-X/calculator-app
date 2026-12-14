@@ -33,6 +33,20 @@ across all batches (the next free number is one above the highest in this file; 
 - Why: the result is the part the user needs; the expression is still readable in full via the tooltip.
 - To change later: the two `.history-list` rules in `styles.css`.
 
+### FD-04 · FIX-03 · What the preview shows
+- Context: the display's small line should show a live result instead of "Ready to calculate".
+- Options: (a) always show `= result`, even for a plain number; (b) hide it when the result equals what is typed.
+- Choice: (b). `previewResult(expression, options)` in `frontend/src/calculator.js` uses `evaluateExpression` and
+  `formatResult` (same preferences as "="); any error gives an empty string. A plain number (`15`, or the result
+  after "=") gives no preview, so it does not repeat the big number below it.
+- Why: matches "nothing otherwise" and avoids `42` / `= 42` right after pressing equals.
+- To change later: the `result === expression.trim()` line in `previewResult`.
+
+### FD-05 · FIX-03 · Removed the unused `readyMessage` text
+- Context: the display no longer uses `readyMessage`, so the key was dead in both languages.
+- Choice: deleted it from `frontend/src/i18n.js` (en and de). The status line keeps `Ready to calculate.` (separate key).
+- To change later: re-add the key and use it in `Calculator.jsx`.
+
 ### Action log
 #### FIX-NN
 - Reproduced: <test name> failed with <message>.
@@ -61,7 +75,7 @@ across all batches (the next free number is one above the highest in this file; 
 | --- | --- | --- |
 | FIX-01 | DONE | (this commit) |
 | FIX-02 | DONE | (this commit) |
-| FIX-03 | IN PROGRESS | |
+| FIX-03 | DONE | (this commit) |
 | FIX-04 | IN PROGRESS | |
 
 ### Decisions
@@ -98,6 +112,14 @@ across all batches (the next free number is one above the highest in this file; 
 - Files: `frontend/src/styles.css`, `frontend/src/layout/Sidebar.jsx` (title attribute), `frontend/e2e/layout.spec.js`.
 - Decisions: FD-03.
 - Checks: `npm test` → 53 pass; `npm run build` OK; `npm run e2e` → 40 passed, 10 skipped.
+
+#### FIX-03
+- Reproduced: e2e `typing shows a live result preview...` failed: display text was `Ready to calculate12+3`;
+  the unit test failed because `previewResult` did not exist.
+- Files: `frontend/src/calculator.js`, `frontend/src/calculator.test.js`, `frontend/src/Calculator.jsx`,
+  `frontend/src/i18n.js`, `frontend/e2e/calculator.spec.js`.
+- Decisions: FD-04, FD-05. The existing e2e `an empty display has no hint text` is unchanged and still passes.
+- Checks: `npm test` → 54 pass; `npm run build` OK; `npm run e2e` → 42 passed, 10 skipped.
 - Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
 
 ### Report

@@ -107,7 +107,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   ≤ the sidebar's content right edge, and the result element is not clipped (`scrollWidth <= clientWidth`).
 - **Files (likely):** `frontend/src/styles.css`, maybe `frontend/src/layout/Sidebar.jsx`.
 
-### FIX-03 · "Ready to calculate" is shown twice while typing · IN PROGRESS
+### FIX-03 · "Ready to calculate" is shown twice while typing · DONE (batch 1, see FIXES_LOG)
 - **Seen:** live site, 2026-12-14. While typing `12+3` the display reads `Ready to calculate` above the expression,
   and the status line above the display also says `READY Ready to calculate.` (R3.6 removed it only for an empty
   display and asked whether it should go while typing too: yes.)
