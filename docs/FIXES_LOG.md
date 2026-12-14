@@ -44,4 +44,22 @@ across all batches (the next free number is one above the highest in this file; 
 
 ---
 
-(No batches yet. Batch 1 will be `fix/batch-1-layout` with FIX-01 to FIX-04.)
+## Batch 1 — layout
+- Date: 2026-12-14 · Branch: fix/batch-1-layout · Base: origin/main ac686a2
+
+### Status
+| Item | Status | Commit |
+| --- | --- | --- |
+| FIX-01 | IN PROGRESS | |
+| FIX-02 | IN PROGRESS | |
+| FIX-03 | IN PROGRESS | |
+| FIX-04 | IN PROGRESS | |
+
+### Decisions
+
+### Action log
+- Branch created from origin/main; the uncommitted docs came along and were committed first (ea9badb).
+
+### Report
+
+### Needs human

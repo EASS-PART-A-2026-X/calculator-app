@@ -78,7 +78,7 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 
 Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (reason)` · `PARKED (waits for owner)`.
 
-### FIX-01 · The calculator card grows with a long expression · OPEN
+### FIX-01 · The calculator card grows with a long expression · IN PROGRESS
 - **Seen:** live site, 2026-12-14, by the reviewing agent (measured in the browser).
   At 1366×768 the card is 300px wide when empty, 470px at 15 characters, 998px at 35, 2054px at 75 (the page then
   scrolls sideways: `scrollWidth` 2418). At 390×844 (phone) the card becomes 1658–2186px wide. The font stays 44px.
@@ -95,7 +95,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   helper if one is extracted.
 - **Files (likely):** `frontend/src/styles.css`, `frontend/src/Calculator.jsx`, maybe a small helper module.
 
-### FIX-02 · History rows stick out of the sidebar · OPEN
+### FIX-02 · History rows stick out of the sidebar · IN PROGRESS
 - **Seen:** live site, 2026-12-14. The sidebar's content box ends at x=316, the history rows end at x=333 (rows are
   245px wide in a 228px box). The values touch the sidebar edge; in X-ray mode the last digit is clipped
   (`= 1404.5384067…`). The Saved form below is correctly 228px, so the right edges don't line up.
@@ -107,7 +107,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   ≤ the sidebar's content right edge, and the result element is not clipped (`scrollWidth <= clientWidth`).
 - **Files (likely):** `frontend/src/styles.css`, maybe `frontend/src/layout/Sidebar.jsx`.
 
-### FIX-03 · "Ready to calculate" is shown twice while typing · OPEN
+### FIX-03 · "Ready to calculate" is shown twice while typing · IN PROGRESS
 - **Seen:** live site, 2026-12-14. While typing `12+3` the display reads `Ready to calculate` above the expression,
   and the status line above the display also says `READY Ready to calculate.` (R3.6 removed it only for an empty
   display and asked whether it should go while typing too: yes.)
@@ -119,7 +119,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   e2e: after typing `12+3` the display contains `= 15` and does not contain `Ready to calculate`.
 - **Files (likely):** `frontend/src/Calculator.jsx`, `frontend/src/calculator.js` (+ its test).
 
-### FIX-04 · The Ask the bot panel is shorter than the calculator · OPEN
+### FIX-04 · The Ask the bot panel is shorter than the calculator · IN PROGRESS
 - **Seen:** live site, 2026-12-14, widths 1024–1366: calculator card 645px tall, chat panel 368–388px, leaving an
   empty area under the chat panel.
 - **Cause:** `.main-row { align-items: flex-start }`.
