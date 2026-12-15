@@ -1,7 +1,6 @@
 const MESSAGES = {
   en: {
     ready: "Ready",
-    readyMessage: "Ready to calculate",
     saved: "Saved",
     savedMessage: "Calculation saved in this session",
     offline: "Offline",
@@ -23,7 +22,6 @@ const MESSAGES = {
   },
   de: {
     ready: "Bereit",
-    readyMessage: "Bereit für eine Berechnung",
     saved: "Gespeichert",
     savedMessage: "Berechnung in dieser Sitzung gespeichert",
     offline: "Offline",

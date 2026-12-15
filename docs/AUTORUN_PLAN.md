@@ -636,6 +636,8 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 - **Explainable code:** the owner defends every line on 2027-01-11. Small functions, a short "why" comment on each
   security control.
 - **Never touch cloud settings** (Vercel, Supabase, GitHub, PostHog) and never print, log or commit a secret.
+- **GitHub Actions may not run** (the course org's minutes ran out on 2026-12-14). The local regression in Phase 31
+  is the evidence the owner merges on, so paste exact commands and counts into the Action log and final report.
 
 ## Design decisions already made (don't relitigate; log a D-entry only if forced to deviate)
 1. **Per-browser ownership, no login.**
@@ -686,6 +688,8 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 - `git fetch origin`. Run 3 must already be merged: `git branch -r --contains autorun/redesign` must list
   `origin/main`. (Don't use `git merge-base`: the local settings deny `git merge*` commands.)
   If it is not merged: mark 25 `BLOCKED (Run 3 PR not merged yet)` in a new Run 4 log section and stop.
+- Fixes batch 1 must be merged too: on `origin/main`, `docs/FIXES.md` shows FIX-01 to FIX-04 as `DONE`.
+  If not: mark 25 `BLOCKED (fixes batch 1 not merged yet)` and stop.
 - `git switch -c security/hardening origin/main`. If `CLAUDE.md`, `AGENTS.md`, `docs/AUTORUN_PLAN.md` or
   `docs/AUTORUN_LOG.md` have uncommitted changes they come along; if switching conflicts, stash, switch, pop and
   resolve keeping both sides (log it). Commit them first: `docs: Run 4 plan (security hardening)`.
@@ -790,7 +794,8 @@ Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTO
 
 ## Needs human after Run 4 (copy into R4.3)
 1. Push `security/hardening` and the tag, open the PR, wait for CI green, merge with "Create a merge commit"
-   (the mirror redeploys Vercel).
+   (the mirror redeploys Vercel). If CI can't start (org billing), merge on the local regression and run the
+   mirror by hand (AGENTS.md section 7).
 2. Live check with the reviewing agent: `/docs` 404 on both API hosts, headers on the web app, console free of CSP
    reports with PostHog loaded, two browsers isolated, AI parse still works, PostHog events still arrive.
 3. Then a tiny follow-up branch switches the CSP header from Report-Only to enforcing.

@@ -24,6 +24,8 @@ so keep code simple and small. Prefer clarity over cleverness.
 0. **Redesign + X-ray learning layer (Run 3): code complete on branch `autorun/redesign`, tag `redesign-ready`.**
    Owner still has to push, open the PR, wait for CI and merge. Plan and spec: `docs/AUTORUN_PLAN.md` (phases 17–24),
    log: `docs/AUTORUN_LOG.md`. Approved mockup: https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
+0a. **Fixes batch 1 (layout): code complete on branch `fix/batch-1-layout`** (FIX-01 to FIX-04 done, FIX-05 parked),
+   log in `docs/FIXES_LOG.md`. Owner still has to push, open the PR and merge. Do it before Run 4.
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
    review findings F1–F9). Starts after the Run 3 PR is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
@@ -139,6 +141,8 @@ After changing env vars, redeploy both projects.
 6. The owner reads Hebrew. When answering him in Hebrew, start every line and bullet with a Hebrew word
    (lines that start with English break right-to-left display).
 7. Course ethics: communication with OSS maintainers and Discord posts are written by the owner himself.
+8. Bugs and small improvements go through `docs/FIXES.md` (process + queue, one batch = one branch = one PR);
+   their log is `docs/FIXES_LOG.md`. Bigger work gets a run section in `docs/AUTORUN_PLAN.md`.
 
 ---
 
@@ -152,6 +156,11 @@ After changing env vars, redeploy both projects.
 - **The calculator's global keyboard handler** must ignore keys typed into inputs (fixed in `main.jsx`;
   Playwright `fill()` hides this class of bug, so the e2e test uses `keyboard.type`).
 - Vercel may ask the owner for an email verification code on deploys. Agents must leave codes and passwords to him.
+- **GitHub Actions minutes belong to the course org.** On 2026-12-14 the PR checks of #43 failed after 2s with
+  "recent account payments have failed or your spending limit needs to be increased": the jobs never started, the code
+  was fine (the push run of the same commit was green). When that happens: merge on the green push run plus the local
+  regression, and run the mirror by hand (the mirror workflow needs the same minutes):
+  `git fetch origin` then `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main`.
 
 ---
 

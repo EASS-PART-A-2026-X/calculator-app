@@ -126,6 +126,25 @@ function isWrappedInParentheses(expression) {
   return depth === 0;
 }
 
+// Live preview under the typing line: "= 15" for "12+3", empty while the expression is incomplete or invalid.
+// Uses the same evaluator as "=", but never records anything.
+export function previewResult(expression, options) {
+  try {
+    const result = formatResult(evaluateExpression(expression), options);
+    return result === expression.trim() ? "" : `= ${result}`; // a plain number is its own result
+  } catch {
+    return "";
+  }
+}
+
+// Display font step by text length: the card is a fixed width, so longer text gets a smaller font
+// (the thresholds fit a 300px card in the mono font; the CSS sizes are in styles.css, .display output[data-size]).
+export function displayFontStep(text) {
+  if (text.length <= 8) return "large";
+  if (text.length <= 13) return "medium";
+  return "small";
+}
+
 export function toggleSign(expression) {
   if (!expression) return expression;
   if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(expression)) {
