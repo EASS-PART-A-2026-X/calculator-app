@@ -154,6 +154,16 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Acceptance:** e2e or unit check that the row's `title` equals its visible text when not truncated.
 - **Files (likely):** `frontend/src/layout/Sidebar.jsx`.
 
+### FIX-08 · The calculator card height jumps a few pixels while typing · OPEN
+- **Seen:** live site, 2026-12-15, by the reviewing agent. At 1366 and 1280 wide the card is 645px tall when empty,
+  650px while the preview line shows (`= 15`), and 637px once the font steps down to `small` (60 digits). The chat
+  panel follows, so both panels move a little while typing. At 390 wide it stays 625px.
+- **Cause:** the display's height follows the output's font size and whether the preview line has text.
+- **Expected:** the display keeps one height whatever is typed (e.g. a fixed line height or min-height for the output
+  line and the preview line).
+- **Acceptance:** e2e at 1280×720: the card height is equal (±1px) for an empty display, `12+3` and 60 digits.
+- **Files (likely):** `frontend/src/styles.css`.
+
 ---
 
 ## 6. Template for a new item (copy into section 5)

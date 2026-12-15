@@ -187,3 +187,21 @@ Noticed, not fixed (not in the queue): the sidebar title in the 1280px screensho
 - Mirror (by hand): `ac686a2..2ccc0e1  origin/main -> main` on `oriko9/calculator-app`.
 - Live check (2026-12-15, headless browser on https://oriko9-calc-web.vercel.app): card width 300px (1280) and 358px (390)
   unchanged after 60 digits, no sideways scroll, `12+3` shows `= 15`, panel heights 650.5 / 650.5px at 1280.
+- Docs follow-up: the doc edits from the review (publish step, FIX-06/07 queue, this log) were committed on a separate
+  branch `docs/publish-step-and-fix-queue` (PR #45) after the merge, instead of on the batch branch before the push
+  (Publish step 1). No harm to the code; PR #45 still has to be merged and mirrored. (Noted by the reviewing agent.)
+
+### Live review by the reviewing agent (2026-12-15)
+Checked on https://oriko9-calc-web.vercel.app in the owner's Chrome (pages of 1366×768, 1280×720 and 390×844):
+| Check | 1366 | 1280 | 390 |
+| --- | --- | --- | --- |
+| Card width: empty / 60 digits | 300 / 300 | 300 / 300 | 343 / 343 |
+| Sideways page scroll | none | none | none |
+| Newest digits in view (output scrolled to the end) | yes | yes | yes |
+| Font: short / 60 digits | 44px / 20px | 44px / 20px | 35px / 20px |
+| `12+3` preview | `= 15` | `= 15` | `= 15` |
+| History rows outside the sidebar / clipped results | 0 of 5 / 0 | 0 of 5 / 0 | 0 of 5 / 0 |
+| Chat panel height = card height | yes (645–650) | yes | not side by side (by design) |
+- Found: the card height moves 637–650px while typing at desktop widths → new item FIX-08.
+- All three Vercel projects show `2ccc0e1` as Ready (Production); `/api/health` 200 and AI parse 200
+  (`divide 144 by 12` → divide 144, 12) during the review.
