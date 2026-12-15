@@ -79,3 +79,22 @@ test("FIX-07: a history row's tooltip shows the same symbols as the row", async 
   await expect(expression).toHaveText("6×7÷3");
   await expect(expression).toHaveAttribute("title", "6×7÷3");
 });
+
+test("FIX-08: the calculator card keeps its height whatever is typed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const output = page.getByLabel("Calculator display");
+  await expect(output).toHaveText("0");
+  const cardHeight = () => page.locator(".calculator-card").evaluate((el) => el.getBoundingClientRect().height);
+  await page.evaluate(() => document.fonts.ready);
+  const empty = await cardHeight();
+
+  await page.keyboard.type("12+3"); // the preview line shows "= 15"
+  await expect(page.locator(".expression-preview")).toHaveText("= 15");
+  expect(Math.abs((await cardHeight()) - empty)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("1234567890".repeat(6)); // the font steps down to "small"
+  await expect(output).toHaveAttribute("data-size", "small");
+  expect(Math.abs((await cardHeight()) - empty)).toBeLessThanOrEqual(1);
+});

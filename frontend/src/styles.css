@@ -133,11 +133,11 @@ button:disabled { cursor: not-allowed; }
 .status-loading .status-mark { background: var(--warning); }
 .status-offline .status-mark { background: var(--muted); }
 .status-error .status-mark { background: var(--danger); }
-.display { display: flex; min-height: 104px; flex-direction: column; align-items: flex-end; justify-content: center; margin-bottom: var(--space-3); padding: var(--space-4); overflow: hidden; border-radius: 14px; background: var(--canvas); }
-.display output { max-width: 100%; overflow: auto; color: var(--text); font-size: var(--font-size-display); font-weight: 500; white-space: nowrap; scrollbar-width: none; }
+.display { display: flex; height: 104px; flex-direction: column; align-items: flex-end; justify-content: center; margin-bottom: var(--space-3); padding: var(--space-4); overflow: hidden; border-radius: 14px; background: var(--canvas); }
+.display output { max-width: 100%; line-height: 1.2; overflow: auto; color: var(--text); font-size: var(--font-size-display); font-weight: 500; white-space: nowrap; scrollbar-width: none; }
 .display output[data-size="medium"] { font-size: 1.75rem; }
 .display output[data-size="small"] { font-size: 1.25rem; }
-.expression-preview { min-height: 1.1em; color: var(--muted); font-size: .78rem; }
+.expression-preview { height: 1.2em; line-height: 1.2; color: var(--muted); font-size: .78rem; }
 .display-error output, .display-error .expression-preview { color: var(--danger); }
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
 .key { min-height: 52px; border: 0; border-radius: var(--radius-md); color: var(--text); background: var(--raised); font-size: 1.05rem; font-weight: 500; transition: background var(--motion-fast) var(--motion-ease); }
