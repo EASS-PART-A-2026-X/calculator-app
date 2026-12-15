@@ -187,3 +187,90 @@ Noticed, not fixed (not in the queue): the sidebar title in the 1280px screensho
 - Mirror (by hand): `ac686a2..2ccc0e1  origin/main -> main` on `oriko9/calculator-app`.
 - Live check (2026-12-15, headless browser on https://oriko9-calc-web.vercel.app): card width 300px (1280) and 358px (390)
   unchanged after 60 digits, no sideways scroll, `12+3` shows `= 15`, panel heights 650.5 / 650.5px at 1280.
+- Docs follow-up: the doc edits from the review (publish step, FIX-06/07 queue, this log) were committed on a separate
+  branch `docs/publish-step-and-fix-queue` (PR #45) after the merge, instead of on the batch branch before the push
+  (Publish step 1). No harm to the code; PR #45 still has to be merged and mirrored. (Noted by the reviewing agent.)
+
+### Live review by the reviewing agent (2026-12-15)
+Checked on https://oriko9-calc-web.vercel.app in the owner's Chrome (pages of 1366×768, 1280×720 and 390×844):
+| Check | 1366 | 1280 | 390 |
+| --- | --- | --- | --- |
+| Card width: empty / 60 digits | 300 / 300 | 300 / 300 | 343 / 343 |
+| Sideways page scroll | none | none | none |
+| Newest digits in view (output scrolled to the end) | yes | yes | yes |
+| Font: short / 60 digits | 44px / 20px | 44px / 20px | 35px / 20px |
+| `12+3` preview | `= 15` | `= 15` | `= 15` |
+| History rows outside the sidebar / clipped results | 0 of 5 / 0 | 0 of 5 / 0 | 0 of 5 / 0 |
+| Chat panel height = card height | yes (645–650) | yes | not side by side (by design) |
+- Found: the card height moves 637–650px while typing at desktop widths → new item FIX-08.
+- All three Vercel projects show `2ccc0e1` as Ready (Production); `/api/health` 200 and AI parse 200
+  (`divide 144 by 12` → divide 144, 12) during the review.
+
+---
+
+## Batch 2 — flaky test, tooltip, display height
+- Date: 2026-12-15 · Branch: fix/batch-2-flaky-tooltip-height · Base: origin/main 1ae86af (PR #45 was already merged;
+  the pending doc edits were committed first as `bd22cd0`, so they ride along in this batch's PR)
+
+### Status
+| Item | Status | Commit |
+| --- | --- | --- |
+| FIX-06 | BLOCKED (cannot reproduce) | none |
+| FIX-07 | DONE | 8cca9bd |
+| FIX-08 | DONE | 7823952 |
+
+### Decisions
+### FD-07 · FIX-06 · Not changed: cannot reproduce
+- Context: the item asks for a test that waits for a stable layout, but the failure never happened in this batch.
+- Options: (a) harden the test anyway, unproven; (b) follow FIXES.md section 2 and mark it BLOCKED.
+- Choice: (b). No code change.
+- Why: a fix that cannot be shown to fix anything is a guess, and the process says to block and log.
+- To change later: if it fails again, keep the failure message and the test's measurements (`pageHeight`, `rail`,
+  `sidebar`, the Status card's viewport ratio), then add `await page.evaluate(() => document.fonts.ready)` and an
+  `expect.poll` around the measurements in `frontend/e2e/responsive.spec.js`.
+
+### FD-08 · FIX-08 · Fixed display height instead of min-height
+- Context: card height was 645px empty, 650px with the preview line, 637px at the smallest font (FIX-08).
+- Options: (a) keep `min-height: 104px` and only fix the line heights; (b) `height: 104px` plus fixed line heights.
+- Choice: (b) in `frontend/src/styles.css`: `.display { height: 104px }`, `.display output { line-height: 1.2 }`,
+  `.expression-preview { height: 1.2em; line-height: 1.2 }`.
+- Why: the largest content is 44px × 1.2 + 12.5px × 1.2 ≈ 68px, inside the 72px content box (104 − 2 × 16 padding),
+  so the height can never depend on the text; 104px is the old minimum, so the empty layout is unchanged.
+- To change later: if the display font grows (`--font-size-display`), raise `height` so 1.2 × font + preview ≤ height − 32px.
+
+### Action log
+#### FIX-06
+- Reproduced: no. `npx playwright test responsive -g "rail and sidebar" --project=desktop`:
+  `--repeat-each=20 --workers=4` → 20/20 passed; `--repeat-each=40 --workers=8` → 40/40 passed;
+  `--repeat-each=60 --workers=12` → failures, but only at the earlier wait ("No saved calculations yet." not found,
+  the stack overloaded), not the reported "Status card not fully in viewport". Not the same failure, so not counted.
+- Files: none. Decisions: FD-07.
+#### FIX-07
+- Reproduced: new e2e `FIX-07: a history row's tooltip shows the same symbols as the row` failed (`title` was `6*7/3`).
+- Files: `frontend/src/layout/Sidebar.jsx` (the converted text is computed once and used for text and `title`),
+  `frontend/e2e/layout.spec.js`. Decisions: none beyond the item.
+- Checks: the new test passes.
+#### FIX-08
+- Reproduced: new e2e `FIX-08: the calculator card keeps its height whatever is typed` failed (5px difference at `12+3`).
+- Files: `frontend/src/styles.css`, `frontend/e2e/layout.spec.js`. Decisions: FD-08.
+- Checks: `npx playwright test layout --project=desktop` → 6/6 (after one unrelated flake, see below).
+#### Whole batch
+- `npm test` → 54/54 · `npm run build` → ok · `npm run e2e` (desktop + mobile) → 45 passed, 13 skipped (desktop-only
+  tests on the mobile project).
+
+### Report
+| Item | Result | Tests added | Before → after |
+| --- | --- | --- | --- |
+| FIX-06 | BLOCKED, not reproducible in 120 runs | 0 | n/a |
+| FIX-07 | Tooltip shows `6×7÷3` like the row | 1 e2e | `title` `6*7/3` → `6×7÷3` |
+| FIX-08 | Display has one height | 1 e2e | card height jump 5px (645 / 650 / 637) → ≤ 1px |
+
+Noticed, not fixed: in one run the FIX-01 test (`layout.spec.js`, the "newest digits in view" check) failed once with
+`atEnd = false`, then passed 12/12 on repeat. It reads the scroll position right after the text appears. Candidate for
+a new queue item if it comes back.
+
+### Needs human
+- Say `publish batch 2` (Publish step, AGENTS.md 6b). The mirror is also behind: `oriko9/calculator-app` main is
+  `2ccc0e1`, `origin/main` is `1ae86af` (docs only).
+- Decide whether FIX-06 stays BLOCKED (waits for a new failure log) or gets the unproven hardening from FD-07.
+- Ask the reviewing agent to check the live site (FIX-07 tooltip, FIX-08 height).

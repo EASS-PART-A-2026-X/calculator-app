@@ -9,7 +9,7 @@ so keep code simple and small. Prefer clarity over cleverness.
 
 ---
 
-## 1. Status (updated 2026-12-14)
+## 1. Status (updated 2026-12-15)
 
 | Item | Status |
 | --- | --- |
@@ -18,17 +18,15 @@ so keep code simple and small. Prefer clarity over cleverness.
 | EX3 full product | Code complete on `main` (tag `ex3-complete`, later commits on top). Submit in Discord `#submit-ex3` by 2027-01-11 |
 | Free cloud deployment | **Live**: https://oriko9-calc-web.vercel.app (since 2026-11-25) |
 | PostHog analytics | Live since 2026-11-30, events verified |
+| Redesign + X-ray (Run 3) | Merged 2026-12-14 (PR #43, `ac686a2`), live |
+| Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Redesign + X-ray learning layer (Run 3): code complete on branch `autorun/redesign`, tag `redesign-ready`.**
-   Owner still has to push, open the PR, wait for CI and merge. Plan and spec: `docs/AUTORUN_PLAN.md` (phases 17–24),
-   log: `docs/AUTORUN_LOG.md`. Approved mockup: https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
-0a. **Fixes batch 1 (layout): code complete and reviewed on branch `fix/batch-1-layout`** (FIX-01 to FIX-04 done,
-   FIX-05 parked, FIX-06/FIX-07 open for the next batch), log in `docs/FIXES_LOG.md`. Next: the owner says
-   `publish batch 1` (section 6b). Do it before Run 4.
+0. **Fixes batch 2** (branch `fix/batch-2-flaky-tooltip-height`): FIX-07 and FIX-08 done, FIX-06 BLOCKED (cannot
+   reproduce), see `docs/FIXES_LOG.md`. Docs PR #45 is merged (2026-12-15). FIX-05 is parked (owner decides).
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
-   review findings F1–F9). Starts after the Run 3 PR is merged.
+   review findings F1–F9). Starts after fixes batch 2 is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.

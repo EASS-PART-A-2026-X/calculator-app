@@ -27,12 +27,15 @@ export default function Sidebar({ history, onClearHistory, preferences, backend,
         </div>
         {history.length ? (
           <ul className="history-list">
-            {history.map((item, index) => (
-              <li key={`${item.expression}-${index}`}>
-                <span title={item.expression}>{item.expression.replaceAll("*", "×").replaceAll("/", "÷")}</span>
-                <strong>= {formatResult(item.value, preferences)}</strong>
-              </li>
-            ))}
+            {history.map((item, index) => {
+              const shown = item.expression.replaceAll("*", "×").replaceAll("/", "÷");
+              return (
+                <li key={`${item.expression}-${index}`}>
+                  <span title={shown}>{shown}</span>
+                  <strong>= {formatResult(item.value, preferences)}</strong>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="side-empty">Your recent results will appear here.</p>

@@ -6,11 +6,10 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
 
 **Run 3 (redesign + X-ray, phases 17–24) is complete and merged.** Order of the next work:
 
-1. **Fixes batch 1** (layout bugs FIX-01 to FIX-04): code done on `fix/batch-1-layout`; publish it when the owner
-   says `publish batch 1` (Publish step, AGENTS.md section 6b). Process: `docs/FIXES.md`, log: `docs/FIXES_LOG.md`.
-   Bugs and small improvements always go through `docs/FIXES.md` (process + queue).
-2. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), only after the
-   fixes batch is merged. Log every decision in `docs/AUTORUN_LOG.md` as you go.
+1. **Fixes batch 2** is done on `fix/batch-2-flaky-tooltip-height` (FIX-07, FIX-08; FIX-06 blocked, cannot reproduce).
+   Next: publish it when the owner says `publish batch 2`. Docs PR #45 and batch 1 are already merged.
+2. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), after batch 2 is
+   merged. Log every decision in `docs/AUTORUN_LOG.md` as you go.
 
 Claude Code specifics:
 - `.claude/settings.json` (local, not committed) allows uv/npm/docker and the everyday git commands, including
