@@ -51,6 +51,8 @@ You are running **unattended, start to finish**. Nobody will answer questions un
    - After Phase 4, also create the local tag `ex2-complete`. After Phase 11, create `ex3-complete`.
    - **Never** `git push`, never force-push, never merge into or commit on `main`, never rewrite
      history, never delete branches. I will review and push myself.
+   - (Since 2026-12-14: publishing is a separate step that runs only when the owner asks for it, e.g.
+     `publish run 4`; see AGENTS.md section 6b. An autonomous run itself still never pushes or merges.)
 9. **Safety.**
    - Never commit secrets, `.env`, or `*.db`.
    - Don't delete user files outside what a phase requires.
@@ -793,7 +795,8 @@ Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTO
   and Needs human. Tag `security-ready`. Then stop.
 
 ## Needs human after Run 4 (copy into R4.3)
-1. Push `security/hardening` and the tag, open the PR, wait for CI green, merge with "Create a merge commit"
+1. Say `publish run 4` (Publish step, AGENTS.md 6b; also push the tag `security-ready`), or by hand: push
+   `security/hardening` and the tag, open the PR, wait for CI green, merge with "Create a merge commit"
    (the mirror redeploys Vercel). If CI can't start (org billing), merge on the local regression and run the
    mirror by hand (AGENTS.md section 7).
 2. Live check with the reviewing agent: `/docs` 404 on both API hosts, headers on the web app, console free of CSP

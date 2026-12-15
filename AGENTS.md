@@ -24,8 +24,9 @@ so keep code simple and small. Prefer clarity over cleverness.
 0. **Redesign + X-ray learning layer (Run 3): code complete on branch `autorun/redesign`, tag `redesign-ready`.**
    Owner still has to push, open the PR, wait for CI and merge. Plan and spec: `docs/AUTORUN_PLAN.md` (phases 17–24),
    log: `docs/AUTORUN_LOG.md`. Approved mockup: https://claude.ai/artifact/N2qrxPgjo1Gy1Kh7Ch8y22
-0a. **Fixes batch 1 (layout): code complete on branch `fix/batch-1-layout`** (FIX-01 to FIX-04 done, FIX-05 parked),
-   log in `docs/FIXES_LOG.md`. Owner still has to push, open the PR and merge. Do it before Run 4.
+0a. **Fixes batch 1 (layout): code complete and reviewed on branch `fix/batch-1-layout`** (FIX-01 to FIX-04 done,
+   FIX-05 parked, FIX-06/FIX-07 open for the next batch), log in `docs/FIXES_LOG.md`. Next: the owner says
+   `publish batch 1` (section 6b). Do it before Run 4.
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
    review findings F1–F9). Starts after the Run 3 PR is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
@@ -132,8 +133,10 @@ After changing env vars, redeploy both projects.
 ## 6. Rules for agents
 
 1. **Never commit secrets** (`.env`, tokens, connection strings, keys). Values belong in Vercel / GitHub Secrets only.
-2. **Never push to `main` directly.** Flow: branch → commit → push → PR → CI green → "Create a merge commit".
-   Merging to `main` triggers the mirror, which redeploys all three Vercel projects.
+2. **Never push to `main` directly, and never push or merge on your own.** Flow: branch → commit → push → PR →
+   "Create a merge commit" (CI green when it can run; see the org-minutes gotcha in section 7). Pushing, merging and
+   the manual mirror happen only in the **Publish step** (section 6b), when the owner asks for it.
+   Merging to `main` triggers the mirror, which redeploys all three Vercel projects (the live site).
 3. Keep the local course setup working with no keys (SQLite + offline model). Cloud features must stay env-var switches.
 4. Tests never call a real LLM (`TestModel` / `FunctionModel` only).
 5. Before any large change: give a short plan, the files touched and a token-cost estimate (Low/Medium/High),
@@ -143,6 +146,28 @@ After changing env vars, redeploy both projects.
 7. Course ethics: communication with OSS maintainers and Discord posts are written by the owner himself.
 8. Bugs and small improvements go through `docs/FIXES.md` (process + queue, one batch = one branch = one PR);
    their log is `docs/FIXES_LOG.md`. Bigger work gets a run section in `docs/AUTORUN_PLAN.md`.
+
+## 6b. Publish step (only when the owner asks)
+
+Trigger: the owner writes `publish batch N`, `publish run N` or `push and merge <branch>`. Never on your own and never
+inside an autonomous run. Added 2026-12-14 (owner's decision, after Claude Code correctly refused to push under rule 2).
+1. **Check.** You are on the feature branch, not `main`. The batch/run log shows the local checks green. If doc files
+   have uncommitted edits, commit them first as `docs: <what changed>`. Nothing else may be uncommitted.
+2. **Push.** `git push -u origin <branch>`.
+3. **PR.** If `gh auth status` works: `gh pr create --base main --head <branch> --title "<batch/run title>"` with a
+   body of 3–6 lines from the log's Report and the path of the log section. If `gh` is missing or not logged in: print
+   `https://github.com/EASS-PART-A-2026-X/calculator-app/compare/main...<branch>`, write "PR + merge in the browser"
+   under Needs human, and stop; the owner (or the reviewing agent) merges, then says `continue publish`.
+4. **Merge.** `gh pr merge <number> --merge` (the settings ask the owner first). Only a merge commit: never `--squash`,
+   `--rebase`, `--admin` or `--delete-branch`. If the PR checks fail after ~2s with a billing message (section 7), the
+   green local checks in the log are the evidence; say so in one line in the log.
+5. **Mirror.** `git fetch origin`, then
+   `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main` (the settings ask the
+   owner first). Harmless if the mirror workflow already ran. Success: the output shows `<old>..<new>` (or
+   `+ <old>...<new> (forced update)`), not "Everything up-to-date".
+6. **Log.** Add `### Published` to the batch/run log: PR number and URL, merge commit sha, the mirror output line, time.
+   Update section 1 (Status / Open tasks) here.
+7. **Hand over.** Ask the owner to have the reviewing agent check the live site. Stop.
 
 ---
 
