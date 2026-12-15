@@ -44,10 +44,12 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 5. **Finish the batch.** Run the full checks for every area touched (section 3). Update docs if behaviour or
    layout changed (README section, screenshots in `docs/screenshots/`, a new `AGENTS.md` gotcha if you learned one).
    Write the batch Report (one row per item: result, tests added, before → after numbers) and Needs human.
-   Commit `docs: fixes batch N report`. Then **stop**. Never push, never merge.
-6. **Needs human (always the same):** push the branch, open the PR, merge with "Create a merge commit". If PR checks
-   fail after ~2s with a billing message, the course org is out of Actions minutes: merge on the local checks and run
-   the mirror by hand (AGENTS.md section 7). Then the reviewing agent checks the live site.
+   Commit `docs: fixes batch N report`. Then **stop**. Never push or merge on your own: publishing is a separate
+   step that runs only when the owner asks for it (step 6).
+6. **Publish (only when the owner asks).** The owner writes `publish batch N`. Then follow the **Publish step** in
+   `AGENTS.md` section 6b: commit pending doc edits, push the branch, open the PR, merge with a merge commit (the
+   settings ask the owner), run the mirror by hand (asks the owner), and log it under `### Published` in the batch.
+   Until the owner asks, the batch's Needs human says: "Say `publish batch N` (or push, PR, merge and mirror by hand)."
 
 ## 3. Checks per area
 | Area touched | Commands (from the service folder) |
@@ -70,6 +72,7 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 - **להוספת תקלה או שיפור:** מעתיקים את התבנית שבסוף הקובץ לתור (סעיף 5) וממלאים אותה, או מבקשים מהסוכן הבודק להוסיף.
 - **להפעלה:** פותחים סשן חדש ב-Claude Code וכותבים: `Read docs/FIXES.md and work on the open items.`
 - **לפריט אחד בלבד:** `Read docs/FIXES.md and do FIX-03 only.`
+- **לפרסום סבב שהסתיים:** כותבים `publish batch 1`. Claude Code דוחף, פותח בקשת מיזוג, ממזג ומריץ מראה. לפני המיזוג ולפני המראה הוא יבקש ממך אישור.
 - **בסוף הסשן:** מסתכלים ב-`docs/FIXES_LOG.md`. שם יש דוח, החלטות ומה נשאר לך לעשות (דחיפה, מיזוג, מראה).
 
 ---
@@ -134,6 +137,22 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   tall, so the Status card needs a scroll. At 1920×889 everything fits.
 - **Options for the owner:** leave it; or make the history list scroll inside a fixed height; or collapse the Saved
   form. Don't start until the owner picks one.
+
+### FIX-06 · Flaky e2e: "rail and sidebar reach the bottom" · OPEN
+- **Seen:** batch 1 (2026-12-14). `frontend/e2e/responsive.spec.js` "rail and sidebar reach the bottom..." failed once
+  in a full run ("Status card not fully in viewport") and passed on every rerun, also on the base code.
+- **Cause:** unknown; likely the test reads layout before fonts or the history list settle.
+- **Expected:** the test waits for a stable layout (e.g. `document.fonts.ready`, `expect.poll` on the measurement) and
+  never fails on correct code.
+- **Acceptance:** `npx playwright test responsive --repeat-each=10` passes 10/10 on desktop and mobile.
+- **Files (likely):** `frontend/e2e/responsive.spec.js`.
+
+### FIX-07 · History tooltip shows `*` and `/` · OPEN
+- **Seen:** batch 1 review (2026-12-14). The history row shows `3.16337479×444`, but its new `title` tooltip shows the
+  raw `3.16337479*444` (`frontend/src/layout/Sidebar.jsx`).
+- **Expected:** the tooltip shows the same symbols as the row (`×`, `÷`).
+- **Acceptance:** e2e or unit check that the row's `title` equals its visible text when not truncated.
+- **Files (likely):** `frontend/src/layout/Sidebar.jsx`.
 
 ---
 

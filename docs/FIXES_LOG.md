@@ -24,42 +24,6 @@ across all batches (the next free number is one above the highest in this file; 
 - Why:
 - To change later:
 
-### FD-03 · FIX-02 · Ellipsis for the expression, wrap for the result
-- Context: history rows (flex rows in a grid) were wider than the sidebar because of unbreakable tokens.
-- Options: (a) wrap both parts; (b) ellipsis on the expression, wrap the result; (c) horizontal scroll per row.
-- Choice: (b). `.history-list` gets `grid-template-columns: minmax(0, 1fr)`; the expression `<span>` is `flex: 1 1 0`
-  with `text-overflow: ellipsis` and a `title` with the full text (`Sidebar.jsx`); the result `<strong>` may wrap
-  (`overflow-wrap: anywhere`, right aligned).
-- Why: the result is the part the user needs; the expression is still readable in full via the tooltip.
-- To change later: the two `.history-list` rules in `styles.css`.
-
-### FD-04 · FIX-03 · What the preview shows
-- Context: the display's small line should show a live result instead of "Ready to calculate".
-- Options: (a) always show `= result`, even for a plain number; (b) hide it when the result equals what is typed.
-- Choice: (b). `previewResult(expression, options)` in `frontend/src/calculator.js` uses `evaluateExpression` and
-  `formatResult` (same preferences as "="); any error gives an empty string. A plain number (`15`, or the result
-  after "=") gives no preview, so it does not repeat the big number below it.
-- Why: matches "nothing otherwise" and avoids `42` / `= 42` right after pressing equals.
-- To change later: the `result === expression.trim()` line in `previewResult`.
-
-### FD-05 · FIX-03 · Removed the unused `readyMessage` text
-- Context: the display no longer uses `readyMessage`, so the key was dead in both languages.
-- Choice: deleted it from `frontend/src/i18n.js` (en and de). The status line keeps `Ready to calculate.` (separate key).
-- To change later: re-add the key and use it in `Calculator.jsx`.
-
-### FD-06 · FIX-04 · Container query decides when the chat list fills the height
-- Context: with `align-items: stretch` the panels are equal side by side, but the chat list also has to keep its own
-  height (200–360px) when the row wraps (phone, narrow window, X-ray on), and CSS cannot tell "wrapped" directly.
-- Options: (a) `contain: size` on the list (loses the 360px growth when wrapped); (b) JS that measures; (c) a container
-  query on `.main-row` at 580px (card 300 + gap 20 + chat 260).
-- Choice: (c). `.main-row` is `container-type: inline-size` and `@media (min-width: 768px) { @container (min-width: 580px)
-  { .chat-list { flex: 1 1 0; max-height: none } } }`. The 768px media query matches the phone rule that forces the
-  card to a full-width line. `align-items: flex-start` was removed (default stretch).
-- Why: pure CSS, no JS; with `flex-basis: 0` the list adds only its 200px minimum to the panel's natural height, so a long
-  conversation scrolls inside the list and never makes the panel taller than the calculator (checked with 8 answers:
-  both 645.5px, list scrolls; with X-ray on the row wraps and the list is back to 360px).
-- To change later: the 580px value if the card width (300px) or the chat `flex-basis` (260px) changes.
-
 ### Action log
 #### FIX-NN
 - Reproduced: <test name> failed with <message>.
@@ -72,7 +36,8 @@ across all batches (the next free number is one above the highest in this file; 
 | --- | --- | --- | --- |
 
 ### Needs human
-- Push `fix/batch-N-<topic>`, open the PR, merge with "Create a merge commit".
+- Say `publish batch N` (Publish step, AGENTS.md 6b), or by hand: push `fix/batch-N-<topic>`, open the PR,
+  merge with "Create a merge commit".
 - If PR checks fail after ~2s with a billing message: merge on the local checks above and run the mirror by hand
   (AGENTS.md section 7).
 - Ask the reviewing agent to check the live site.
@@ -108,6 +73,42 @@ across all batches (the next free number is one above the highest in this file; 
 - Choice: `useLayoutEffect` in `Calculator.jsx` sets `scrollLeft = scrollWidth` on the output whenever the text changes.
 - Why: keeps the text direction normal; the output already has `overflow: auto` with the scrollbar hidden.
 - To change later: the effect in `Calculator.jsx`.
+
+### FD-03 · FIX-02 · Ellipsis for the expression, wrap for the result
+- Context: history rows (flex rows in a grid) were wider than the sidebar because of unbreakable tokens.
+- Options: (a) wrap both parts; (b) ellipsis on the expression, wrap the result; (c) horizontal scroll per row.
+- Choice: (b). `.history-list` gets `grid-template-columns: minmax(0, 1fr)`; the expression `<span>` is `flex: 1 1 0`
+  with `text-overflow: ellipsis` and a `title` with the full text (`Sidebar.jsx`); the result `<strong>` may wrap
+  (`overflow-wrap: anywhere`, right aligned).
+- Why: the result is the part the user needs; the expression is still readable in full via the tooltip.
+- To change later: the two `.history-list` rules in `styles.css`.
+
+### FD-04 · FIX-03 · What the preview shows
+- Context: the display's small line should show a live result instead of "Ready to calculate".
+- Options: (a) always show `= result`, even for a plain number; (b) hide it when the result equals what is typed.
+- Choice: (b). `previewResult(expression, options)` in `frontend/src/calculator.js` uses `evaluateExpression` and
+  `formatResult` (same preferences as "="); any error gives an empty string. A plain number (`15`, or the result
+  after "=") gives no preview, so it does not repeat the big number below it.
+- Why: matches "nothing otherwise" and avoids `42` / `= 42` right after pressing equals.
+- To change later: the `result === expression.trim()` line in `previewResult`.
+
+### FD-05 · FIX-03 · Removed the unused `readyMessage` text
+- Context: the display no longer uses `readyMessage`, so the key was dead in both languages.
+- Choice: deleted it from `frontend/src/i18n.js` (en and de). The status line keeps `Ready to calculate.` (separate key).
+- To change later: re-add the key and use it in `Calculator.jsx`.
+
+### FD-06 · FIX-04 · Container query decides when the chat list fills the height
+- Context: with `align-items: stretch` the panels are equal side by side, but the chat list also has to keep its own
+  height (200–360px) when the row wraps (phone, narrow window, X-ray on), and CSS cannot tell "wrapped" directly.
+- Options: (a) `contain: size` on the list (loses the 360px growth when wrapped); (b) JS that measures; (c) a container
+  query on `.main-row` at 580px (card 300 + gap 20 + chat 260).
+- Choice: (c). `.main-row` is `container-type: inline-size` and `@media (min-width: 768px) { @container (min-width: 580px)
+  { .chat-list { flex: 1 1 0; max-height: none } } }`. The 768px media query matches the phone rule that forces the
+  card to a full-width line. `align-items: flex-start` was removed (default stretch).
+- Why: pure CSS, no JS; with `flex-basis: 0` the list adds only its 200px minimum to the panel's natural height, so a long
+  conversation scrolls inside the list and never makes the panel taller than the calculator (checked with 8 answers:
+  both 645.5px, list scrolls; with X-ray on the row wraps and the list is back to 360px).
+- To change later: the 580px value if the card width (300px) or the chat `flex-basis` (260px) changes.
 
 ### Action log
 #### FIX-01
@@ -161,7 +162,28 @@ Noticed, not fixed (not in the queue): the sidebar title in the 1280px screensho
 `3 services` pill). Add it as a FIX item if you want it fixed.
 
 ### Needs human
-- Push `fix/batch-1-layout`, open the PR, merge with "Create a merge commit".
+- Say `publish batch 1` (Publish step, AGENTS.md 6b), or by hand: push `fix/batch-1-layout`, open the PR,
+  merge with "Create a merge commit".
 - If PR checks fail after ~2s with a billing message: merge on the local checks above and run the mirror by hand
   (AGENTS.md section 7).
 - Ask the reviewing agent to check the live site (widths 1366, 1280, 390; a 60-digit input; a 30+ character history row).
+
+### Review by the reviewing agent (2026-12-14)
+- Unit tests re-run independently on the owner's machine: `node --test src/*.test.js src/xray/*.test.js` → 54 pass, 0 fail.
+- Read the whole diff (`git diff origin/main..fix/batch-1-layout`): small, focused changes; no new dependencies; the
+  accessible names the e2e tests use are unchanged. e2e and build were not re-run by the reviewer (no test browsers
+  there); the counts above are Claude Code's.
+- Looked at the new screenshots (1280, 390): panels have equal height side by side, nothing sticks out.
+- Fixed in the docs: FD-03 to FD-06 had been written inside the batch template at the top of this file; moved here.
+- "Sidebar title reads `Calculato`" is not a bug: Calculato is the product's name. No item.
+- New queue items from this review: FIX-06 (flaky e2e `rail and sidebar reach the bottom`), FIX-07 (history tooltip
+  shows `*` and `/` instead of `×` and `÷`).
+- Publishing: from now on the owner says `publish batch 1` and Claude Code follows the Publish step (AGENTS.md 6b).
+
+### Published
+- PR: #44 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/44 (checks failed after 2–3s with the billing message,
+  so merged on the local checks: 54 unit, build OK, 43 e2e).
+- Merge commit: `2ccc0e1` ("Create a merge commit").
+- Mirror (by hand): `ac686a2..2ccc0e1  origin/main -> main` on `oriko9/calculator-app`.
+- Live check (2026-12-15, headless browser on https://oriko9-calc-web.vercel.app): card width 300px (1280) and 358px (390)
+  unchanged after 60 digits, no sideways scroll, `12+3` shows `= 15`, panel heights 650.5 / 650.5px at 1280.
