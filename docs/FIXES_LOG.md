@@ -36,11 +36,12 @@ across all batches (the next free number is one above the highest in this file; 
 | --- | --- | --- | --- |
 
 ### Needs human
-- Say `publish batch N` (Publish step, AGENTS.md 6b), or by hand: push `fix/batch-N-<topic>`, open the PR,
-  merge with "Create a merge commit".
-- If PR checks fail after ~2s with a billing message: merge on the local checks above and run the mirror by hand
-  (AGENTS.md section 7).
-- Ask the reviewing agent to check the live site.
+- Only what truly needs the owner (passwords, codes, payments, cloud settings, PARKED decisions). Publishing is
+  automatic (AGENTS.md 6b).
+
+### Published
+- PR #N <url> · date · local checks <counts> · PR checks: <result>
+- (after the merge, in a PR comment, not here: merge sha, mirror line, CI on the mirror)
 ```
 
 ---
@@ -281,4 +282,6 @@ a new queue item if it comes back.
   spending limit needs to be increased" (AGENTS.md section 7). Merged on the green local checks above.
 - Mirror by hand: `2ccc0e1..7ebf38b  origin/main -> main` on `oriko9/calculator-app` (also brought PR #45's docs
   merge `1ae86af` along).
-- Not yet checked on the live site: ask the reviewing agent (FIX-07 tooltip, FIX-08 card height 1280×720).
+- Checked on the live site by the reviewing agent (2026-12-15): card height is the same for an empty display, `12+3`
+  and 60 digits (637.2px at 1366×768 and 1280×720, 625.2px at 390×844); every history row's tooltip equals its
+  visible text (5 of 5, with `×`).

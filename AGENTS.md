@@ -20,13 +20,16 @@ so keep code simple and small. Prefer clarity over cleverness.
 | PostHog analytics | Live since 2026-11-30, events verified |
 | Redesign + X-ray (Run 3) | Merged 2026-12-14 (PR #43, `ac686a2`), live |
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
+| Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
+| GitHub Actions (course org) | Jobs not started since 2026-12-14 (org billing); CI evidence comes from the mirror repo (section 7) |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Fixes batch 2** merged and mirrored 2026-12-15 (PR #46, `7ebf38b`): FIX-07 and FIX-08 done, FIX-06 BLOCKED (cannot
-   reproduce), see `docs/FIXES_LOG.md`. Next: the reviewing agent checks the live site. FIX-05 is parked (owner decides).
+0. **Next session:** the one-time start-up step in `CLAUDE.md`, then **fixes batch 3** (FIX-09, CI minutes), which
+   publishes itself (section 6b). FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
-   review findings F1–F9). Starts after fixes batch 2 is merged.
+   review findings F1–F9). Starts after fixes batch 3 is merged; publishes itself at the end.
+0c. **Course org Actions billing:** only the lecturer (org owner) can fix it; the owner tells him (section 7).
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.
@@ -131,41 +134,47 @@ After changing env vars, redeploy both projects.
 ## 6. Rules for agents
 
 1. **Never commit secrets** (`.env`, tokens, connection strings, keys). Values belong in Vercel / GitHub Secrets only.
-2. **Never push to `main` directly, and never push or merge on your own.** Flow: branch → commit → push → PR →
-   "Create a merge commit" (CI green when it can run; see the org-minutes gotcha in section 7). Pushing, merging and
-   the manual mirror happen only in the **Publish step** (section 6b), when the owner asks for it.
-   Merging to `main` triggers the mirror, which redeploys all three Vercel projects (the live site).
+2. **Never push to `main` directly.** Flow: branch → commit → push → PR → "Create a merge commit" → mirror.
+   Every fix batch and every run ends with the **Publish step** (section 6b), automatically. Merging to `main` and
+   the mirror redeploy all three Vercel projects (the live site), so publish only with green local checks.
 3. Keep the local course setup working with no keys (SQLite + offline model). Cloud features must stay env-var switches.
 4. Tests never call a real LLM (`TestModel` / `FunctionModel` only).
-5. Before any large change: give a short plan, the files touched and a token-cost estimate (Low/Medium/High),
-   then wait for the owner's "go". After finishing: a short summary.
+5. **Work autonomously** (owner's decision, 2026-12-15): don't ask the owner questions and don't wait for a "go".
+   Follow these docs and the task's plan; when you must choose, choose, log it (`D-NN` / `FD-NN` entry) and continue.
+   What only the owner can do (passwords, codes, payments, cloud dashboards, `PARKED` items) goes under Needs human
+   while the work continues. A deviation from the docs is logged as a decision titled `Deviation: ...`.
+   After finishing: a short summary.
 6. The owner reads Hebrew. When answering him in Hebrew, start every line and bullet with a Hebrew word
    (lines that start with English break right-to-left display).
 7. Course ethics: communication with OSS maintainers and Discord posts are written by the owner himself.
 8. Bugs and small improvements go through `docs/FIXES.md` (process + queue, one batch = one branch = one PR);
    their log is `docs/FIXES_LOG.md`. Bigger work gets a run section in `docs/AUTORUN_PLAN.md`.
 
-## 6b. Publish step (only when the owner asks)
+## 6b. Publish step (automatic at the end of every fix batch and every run)
 
-Trigger: the owner writes `publish batch N`, `publish run N` or `push and merge <branch>`. Never on your own and never
-inside an autonomous run. Added 2026-12-14 (owner's decision, after Claude Code correctly refused to push under rule 2).
-1. **Check.** You are on the feature branch, not `main`. The batch/run log shows the local checks green. If doc files
-   have uncommitted edits, commit them first as `docs: <what changed>`. Nothing else may be uncommitted.
-2. **Push.** `git push -u origin <branch>`.
-3. **PR.** If `gh auth status` works: `gh pr create --base main --head <branch> --title "<batch/run title>"` with a
-   body of 3–6 lines from the log's Report and the path of the log section. If `gh` is missing or not logged in: print
-   `https://github.com/EASS-PART-A-2026-X/calculator-app/compare/main...<branch>`, write "PR + merge in the browser"
-   under Needs human, and stop; the owner (or the reviewing agent) merges, then says `continue publish`.
-4. **Merge.** `gh pr merge <number> --merge` (the settings ask the owner first). Only a merge commit: never `--squash`,
-   `--rebase`, `--admin` or `--delete-branch`. If the PR checks fail after ~2s with a billing message (section 7), the
-   green local checks in the log are the evidence; say so in one line in the log.
-5. **Mirror.** `git fetch origin`, then
-   `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main` (the settings ask the
-   owner first). Harmless if the mirror workflow already ran. Success: the output shows `<old>..<new>` (or
-   `+ <old>...<new> (forced update)`), not "Everything up-to-date".
-6. **Log.** Add `### Published` to the batch/run log: PR number and URL, merge commit sha, the mirror output line, time.
-   Update section 1 (Status / Open tasks) here.
-7. **Hand over.** Ask the owner to have the reviewing agent check the live site. Stop.
+Runs by itself right after the batch report / the run's final report (and tag) are committed. No owner approval
+(owner's decision, 2026-12-15). **Condition: every local check in the log is green.** If one is red: push the branch,
+open the PR as a draft (`gh pr create --draft`), don't merge, write it under Needs human, stop.
+1. **Commit.** On the feature branch (never `main`), commit every pending doc edit. Update section 1 here (Status /
+   Open tasks) to the state after the merge ("merged in PR #N, live after the mirror").
+2. **Push.** `git push -u origin <branch>`; a run also pushes its tag (`git push origin <tag>`).
+3. **PR.** `gh pr create --base main --head <branch> --title "<title>" --body "<3–6 lines from the Report, and the
+   path of the log section>"`. If `gh` is missing or not logged in: put the compare URL
+   `https://github.com/EASS-PART-A-2026-X/calculator-app/compare/main...<branch>` under Needs human and stop.
+4. **Publish record.** Add `### Published` to the batch/run log now: PR number and URL, date, the local check counts,
+   and the PR checks' result (e.g. "not started: org billing, section 7"). Commit `docs: publish record`, push.
+   The record is then part of the merge; never commit after the merge (that commit would stay off `main`).
+5. **Merge.** `gh pr merge <number> --merge`. Only a merge commit: never `--squash`, `--rebase`, `--admin` or
+   `--delete-branch`. Org checks that "were not started" (billing, section 7) don't block: the local checks are
+   the evidence.
+6. **Mirror.** `git fetch origin`, then
+   `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main`.
+   Success: `<old>..<new>` or `(forced update)` in the output, not "Everything up-to-date".
+7. **CI evidence.** The mirror push starts CI in `oriko9/calculator-app` (the owner's own minutes; it runs).
+   `gh run list -R oriko9/calculator-app --workflow CI --limit 1`, wait for it (`gh run watch <id> -R
+   oriko9/calculator-app`), then `gh pr comment <number> --body "Merged as <sha>. Mirror: <line>. CI on the
+   mirror: <result + run URL>."` If that CI fails, add a FIX item for the next batch; don't revert on your own.
+8. **Hand over.** Short summary for the owner (the reviewing agent checks the live site). Stop.
 
 ---
 
@@ -179,11 +188,16 @@ inside an autonomous run. Added 2026-12-14 (owner's decision, after Claude Code 
 - **The calculator's global keyboard handler** must ignore keys typed into inputs (fixed in `main.jsx`;
   Playwright `fill()` hides this class of bug, so the e2e test uses `keyboard.type`).
 - Vercel may ask the owner for an email verification code on deploys. Agents must leave codes and passwords to him.
-- **GitHub Actions minutes belong to the course org.** On 2026-12-14 the PR checks of #43 failed after 2s with
-  "recent account payments have failed or your spending limit needs to be increased": the jobs never started, the code
-  was fine (the push run of the same commit was green). When that happens: merge on the green push run plus the local
-  regression, and run the mirror by hand (the mirror workflow needs the same minutes):
-  `git fetch origin` then `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main`.
+- **GitHub Actions in the course org don't start** (checked by the reviewing agent, 2026-12-15). Since 2026-12-14
+  12:13 UTC every job of every CI and mirror run in `EASS-PART-A-2026-X/calculator-app` (CI #55–#66, mirror #5–#8)
+  ends after 2–10 s with "The job was not started because recent account payments have failed or your spending limit
+  needs to be increased"; the last green org runs are CI #53/#54 (12:07 UTC). Facts: private repos use the org's
+  Actions minutes, while public repos in the org keep running; other private repos in the org showed the same
+  failure on 2026-12-14 (one of them ran again for a while that evening, so the org's billing state changes); the
+  owner is not an org owner (`/organizations/EASS-PART-A-2026-X/settings/billing` → 404), so only the lecturer can
+  see the cause and fix it. The code is not the cause: the same `main` runs green in the personal mirror repo
+  (CI #4–#6 on `ac686a2`, `2ccc0e1`, `7ebf38b`), which is the CI evidence until then (Publish step 7). One CI run
+  costs about 8 billed minutes (7 jobs, each rounded up to a whole minute); FIX-09 cuts the waste.
 
 ---
 
