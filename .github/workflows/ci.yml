@@ -1,8 +1,13 @@
 name: CI
 
 on:
+  # Only `main` pushes and PRs: a push to a PR branch used to run CI twice, and tag pushes ran it a third time.
+  # Docs-only changes skip it (FIX-09: every run costs about 8 billed minutes).
   push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
 
 permissions:
   contents: read
