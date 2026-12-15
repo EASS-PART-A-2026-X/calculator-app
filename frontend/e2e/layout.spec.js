@@ -69,3 +69,13 @@ test("FIX-04: side by side, the chat panel is as tall as the calculator; on a ph
   await expect.poll(() => height(".chat-list")).toBeLessThanOrEqual(360);
   expect(await height(".chat-list")).toBeGreaterThanOrEqual(200);
 });
+
+test("FIX-07: a history row's tooltip shows the same symbols as the row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.keyboard.type("6*7/3");
+  await page.keyboard.press("Enter");
+  const expression = page.locator(".history-list li span").first();
+  await expect(expression).toHaveText("6×7÷3");
+  await expect(expression).toHaveAttribute("title", "6×7÷3");
+});
