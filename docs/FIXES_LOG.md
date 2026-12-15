@@ -36,11 +36,12 @@ across all batches (the next free number is one above the highest in this file; 
 | --- | --- | --- | --- |
 
 ### Needs human
-- Say `publish batch N` (Publish step, AGENTS.md 6b), or by hand: push `fix/batch-N-<topic>`, open the PR,
-  merge with "Create a merge commit".
-- If PR checks fail after ~2s with a billing message: merge on the local checks above and run the mirror by hand
-  (AGENTS.md section 7).
-- Ask the reviewing agent to check the live site.
+- Only what truly needs the owner (passwords, codes, payments, cloud settings, PARKED decisions). Publishing is
+  automatic (AGENTS.md 6b).
+
+### Published
+- PR #N <url> · date · local checks <counts> · PR checks: <result>
+- (after the merge, in a PR comment, not here: merge sha, mirror line, CI on the mirror)
 ```
 
 ---
@@ -274,3 +275,66 @@ a new queue item if it comes back.
   `2ccc0e1`, `origin/main` is `1ae86af` (docs only).
 - Decide whether FIX-06 stays BLOCKED (waits for a new failure log) or gets the unproven hardening from FD-07.
 - Ask the reviewing agent to check the live site (FIX-07 tooltip, FIX-08 height).
+
+### Published
+- PR #46 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/46, merged with a merge commit `7ebf38b` (2026-12-15).
+- PR checks failed after ~3s: annotation "The job was not started because recent account payments have failed or your
+  spending limit needs to be increased" (AGENTS.md section 7). Merged on the green local checks above.
+- Mirror by hand: `2ccc0e1..7ebf38b  origin/main -> main` on `oriko9/calculator-app` (also brought PR #45's docs
+  merge `1ae86af` along).
+- Checked on the live site by the reviewing agent (2026-12-15): card height is the same for an empty display, `12+3`
+  and 60 digits (637.2px at 1366×768 and 1280×720, 625.2px at 390×844); every history row's tooltip equals its
+  visible text (5 of 5, with `×`).
+
+---
+
+## Batch 3 — CI minutes
+- Date: 2026-12-15 · Branch: fix/batch-3-ci-minutes · Base: origin/main 7ebf38b (the start-up step carried batch 2's
+  `### Published` commit and the owner's doc edits of 2026-12-15 onto this branch: `59c291d`, `98fcc2a`)
+
+### Status
+| Item | Status | Commit |
+| --- | --- | --- |
+| FIX-09 | DONE | 96068e7 |
+
+### Decisions
+### FD-09 · FIX-09 · Job-level `if` leaves a skipped run in the mirror
+- Context: the item wants no `mirror` run in the personal repo. A workflow's `on:` cannot filter by repository.
+- Options: (a) `if: github.repository == '...'` on the job; (b) delete the workflow in the personal repo (never edit
+  it by hand: every push overwrites it); (c) a repository variable switch.
+- Choice: (a) in `.github/workflows/mirror.yml`.
+- Why: a job skipped by `if` never gets a runner, so it costs no minutes. The run still appears in the Actions list,
+  marked "skipped". That is the closest the item allows, so this is a small deviation from "no run appears".
+- To change later: the repository name is in that one line; change it if the course repo moves.
+
+### FD-10 · FIX-09 · Docs-only merges start no CI in the mirror
+- Context: with `paths-ignore`, a push to `main` that changes only `docs/**` or `*.md` starts no CI run, so Publish
+  step 7 (AGENTS.md 6b) finds no new run for a docs-only batch.
+- Choice: no workflow change. For a docs-only batch the PR comment says "CI skipped: docs only". This batch changes
+  workflow files, so its own merge does start CI in the mirror.
+- To change later: remove `paths-ignore` from `ci.yml` (both triggers).
+
+### Action log
+#### FIX-09
+- Reproduced: n/a (a configuration item). Acceptance is the YAML check.
+- Files: `.github/workflows/ci.yml` (`push` only on `main`, `paths-ignore` on both triggers; tag pushes and other
+  branches no longer match), `.github/workflows/mirror.yml` (job `if`). Jobs and steps are untouched. Decisions: FD-09, FD-10.
+- Checks: `uvx --with pyyaml python -c "...safe_load..."` on both files → ok; parsed `on:` shows
+  `push.branches=[main]` and `paths-ignore` on both triggers. No service code changed, so no service checks apply.
+- Expected effect (not measured yet): a PR branch push runs CI once instead of twice; tag and docs-only pushes run
+  nothing. Measured after the merge: see Published.
+
+### Report
+| Item | Result | Tests added | Before → after |
+| --- | --- | --- | --- |
+| FIX-09 | CI only for PRs and `main` pushes, docs-only changes skipped, mirror job only in the course repo | 0 (YAML parse) | up to 3 CI runs per PR cycle, ~8 billed min each → 1 |
+
+### Needs human
+- Nothing new. Course org Actions billing still needs the lecturer (AGENTS.md section 7).
+
+### Published
+- PR #47 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/47 · 2026-12-15 · local checks: both workflow files
+  parse as YAML (no service code changed, so no service checks apply).
+- PR checks: failed after ~3 s, the known org billing failure (AGENTS.md section 7), not the code. First sign of
+  FIX-09 working: pushing the branch started no CI run of its own, only the `pull_request` run (before: two runs).
+- Merged on the local checks above (after the merge, in a PR comment: merge sha, mirror line, CI on the mirror).

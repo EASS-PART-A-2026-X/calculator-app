@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   mirror:
+    # Runs only in the course repo. In the mirror itself it has no token, so the job would start a runner for nothing.
+    if: github.repository == 'EASS-PART-A-2026-X/calculator-app'
     runs-on: ubuntu-latest
     env:
       MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}

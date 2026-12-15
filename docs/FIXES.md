@@ -13,6 +13,8 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
   Never start a `PARKED` item: it waits for the owner's decision.
 
 ## 2. Process (one batch = one branch = one PR)
+Work without asking the owner: decide, log an `FD` entry, continue (AGENTS.md rule 5). The batch ends
+with the automatic Publish step.
 1. **Start the batch.** `git fetch origin`, then `git switch -c fix/batch-<N>-<topic> origin/main`
    (N = next batch number in `docs/FIXES_LOG.md`). Uncommitted or new doc files (`AGENTS.md`, `CLAUDE.md`,
    `docs/*.md`, including this file the first time) come along: commit them first as `docs: <what changed>`. If switching conflicts: stash, switch,
@@ -44,12 +46,10 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 5. **Finish the batch.** Run the full checks for every area touched (section 3). Update docs if behaviour or
    layout changed (README section, screenshots in `docs/screenshots/`, a new `AGENTS.md` gotcha if you learned one).
    Write the batch Report (one row per item: result, tests added, before → after numbers) and Needs human.
-   Commit `docs: fixes batch N report`. Then **stop**. Never push or merge on your own: publishing is a separate
-   step that runs only when the owner asks for it (step 6).
-6. **Publish (only when the owner asks).** The owner writes `publish batch N`. Then follow the **Publish step** in
-   `AGENTS.md` section 6b: commit pending doc edits, push the branch, open the PR, merge with a merge commit (the
-   settings ask the owner), run the mirror by hand (asks the owner), and log it under `### Published` in the batch.
-   Until the owner asks, the batch's Needs human says: "Say `publish batch N` (or push, PR, merge and mirror by hand)."
+   Commit `docs: fixes batch N report`, then go straight on to step 6.
+6. **Publish (automatic).** Run the **Publish step** in `AGENTS.md` section 6b right away, without asking: commit
+   pending doc edits, push, PR, `### Published` record, merge commit, mirror, CI evidence on the mirror, PR comment.
+   If a local check is red, it opens a draft PR instead and stops (written under Needs human).
 
 ## 3. Checks per area
 | Area touched | Commands (from the service folder) |
@@ -72,8 +72,8 @@ The log of the work goes to `docs/FIXES_LOG.md`. Read `AGENTS.md` first, as alwa
 - **להוספת תקלה או שיפור:** מעתיקים את התבנית שבסוף הקובץ לתור (סעיף 5) וממלאים אותה, או מבקשים מהסוכן הבודק להוסיף.
 - **להפעלה:** פותחים סשן חדש ב-Claude Code וכותבים: `Read docs/FIXES.md and work on the open items.`
 - **לפריט אחד בלבד:** `Read docs/FIXES.md and do FIX-03 only.`
-- **לפרסום סבב שהסתיים:** כותבים `publish batch 1`. Claude Code דוחף, פותח בקשת מיזוג, ממזג ומריץ מראה. לפני המיזוג ולפני המראה הוא יבקש ממך אישור.
-- **בסוף הסשן:** מסתכלים ב-`docs/FIXES_LOG.md`. שם יש דוח, החלטות ומה נשאר לך לעשות (דחיפה, מיזוג, מראה).
+- **פרסום:** אוטומטי. בסוף כל סבב Claude Code דוחף, פותח בקשת מיזוג, ממזג, מריץ מראה ובודק את ה-CI בריפו האישי, בלי לשאול.
+- **בסוף הסשן:** מסתכלים ב-`docs/FIXES_LOG.md` ובבקשת המיזוג. תחת "Needs human" יופיע רק מה שבאמת דורש אותך.
 
 ---
 
@@ -163,6 +163,21 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   line and the preview line).
 - **Acceptance:** e2e at 1280×720: the card height is equal (±1px) for an empty display, `12+3` and 60 digits.
 - **Files (likely):** `frontend/src/styles.css`.
+
+### FIX-09 · CI spends more Actions minutes than needed · DONE (batch 3, 96068e7)
+- **Seen:** 2026-12-15, reviewing agent (CI investigation, AGENTS.md section 7). `.github/workflows/ci.yml` runs on
+  every `push` to any branch and on every `pull_request`, so each push to a PR branch runs CI twice; tag pushes run
+  the full CI too (run #54 for `redesign-ready`); docs-only commits run all 7 jobs; `mirror.yml` also starts a runner
+  in the personal repo, where it has no token and only prints a notice. One CI run ≈ 8 billed minutes (run #53:
+  7 jobs, 3m 12s in total, each job rounded up to a whole minute).
+- **Expected:** CI runs on `pull_request` and on `push` to `main` only (no tag pushes, no other branches); it is
+  skipped when only docs change (`paths-ignore`: `docs/**` and `**/*.md`); the `mirror` job runs only in the course repo
+  (`if: github.repository == 'EASS-PART-A-2026-X/calculator-app'` on the job, so no runner starts in the mirror).
+  The personal repo keeps running CI on its `main` pushes (that is the CI evidence). Jobs, steps and the course
+  checks stay exactly as they are.
+- **Acceptance:** both workflow files parse as YAML (e.g. `uvx --with pyyaml python -c "import yaml; [yaml.safe_load(open(f)) for f in ('.github/workflows/ci.yml', '.github/workflows/mirror.yml')]"`);
+  after the merge, the CI run in `oriko9/calculator-app` is green (Publish step 7) and no `mirror` run appears there.
+- **Files (likely):** `.github/workflows/ci.yml`, `.github/workflows/mirror.yml`.
 
 ---
 

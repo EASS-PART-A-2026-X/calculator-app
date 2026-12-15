@@ -51,8 +51,9 @@ You are running **unattended, start to finish**. Nobody will answer questions un
    - After Phase 4, also create the local tag `ex2-complete`. After Phase 11, create `ex3-complete`.
    - **Never** `git push`, never force-push, never merge into or commit on `main`, never rewrite
      history, never delete branches. I will review and push myself.
-   - (Since 2026-12-14: publishing is a separate step that runs only when the owner asks for it, e.g.
-     `publish run 4`; see AGENTS.md section 6b. An autonomous run itself still never pushes or merges.)
+   - (Since 2026-12-15: when a run's final report and tag are committed, the Publish step runs automatically,
+     AGENTS.md section 6b. During the phases themselves, never push or merge. Never ask the owner questions:
+     decide, log a decision, continue; AGENTS.md rule 5.)
 9. **Safety.**
    - Never commit secrets, `.env`, or `*.db`.
    - Don't delete user files outside what a phase requires.
@@ -613,7 +614,8 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 ## Run 4 rules (on top of AUTONOMOUS RUN MODE)
 - **Read `AGENTS.md` first.** Follow its rule 6 for anything written in Hebrew.
 - **Branch:** `security/hardening` from the latest `origin/main` (Phase 25). One commit per phase, message
-  `phase N: <summary>`. At the end, local tag `security-ready`. Never push, never merge.
+  `phase N: <summary>`. At the end, local tag `security-ready`, then the Publish step runs automatically
+  (AGENTS.md 6b; it pushes the tag too). No pushing or merging before that.
 - **Log:** append `# Run 4 — Security hardening` at the END of `docs/AUTORUN_LOG.md` with the same sub-structure:
   `R4.1 Status` (table, phases 25–31), `R4.2 Decision log` (numbering continues at **D-28**), `R4.3 Needs human`,
   `R4.4 Action log`, `R4.5 Final report`. Resume from the first phase that is not `DONE`.
@@ -792,17 +794,15 @@ Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTO
   from a clean clone of `security/hardening` with the `ci.yml` smoke steps (no header) plus two curl calls with
   different `X-Client-Id` values proving isolation; then `docker compose down -v` and remove the temp clone.
 - Final report (R4.5): one row per finding with its result, test counts before → after, the D-entries one line each,
-  and Needs human. Tag `security-ready`. Then stop.
+  and Needs human. Tag `security-ready`. Then run the Publish step (AGENTS.md 6b) and stop.
 
 ## Needs human after Run 4 (copy into R4.3)
-1. Say `publish run 4` (Publish step, AGENTS.md 6b; also push the tag `security-ready`), or by hand: push
-   `security/hardening` and the tag, open the PR, wait for CI green, merge with "Create a merge commit"
-   (the mirror redeploys Vercel). If CI can't start (org billing), merge on the local regression and run the
-   mirror by hand (AGENTS.md section 7).
+1. Nothing to publish by hand: the Publish step ran (see `### Published` in the Run 4 log and the PR comment).
+   If it stopped (a red check, `gh` missing), finish what Needs human says.
 2. Live check with the reviewing agent: `/docs` 404 on both API hosts, headers on the web app, console free of CSP
    reports with PostHog loaded, two browsers isolated, AI parse still works, PostHog events still arrive.
 3. Then a tiny follow-up branch switches the CSP header from Report-Only to enforcing.
 
 ## Out of scope for Run 4
 Login or accounts; rate-limit libraries or Redis; Vercel Firewall; a cookie/consent banner; changing any cloud
-setting; pushing or merging; enforcing the CSP; endpoints or UI changes beyond the ones above.
+setting; pushing or merging before the final Publish step; enforcing the CSP; endpoints or UI changes beyond the ones above.
