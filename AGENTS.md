@@ -23,12 +23,10 @@ so keep code simple and small. Prefer clarity over cleverness.
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Docs PR #45** (`docs/publish-step-and-fix-queue`: publish step, FIX-06/07/08 queue, batch 1 Published log and
-   live review): open. Next: the owner says `push and merge docs/publish-step-and-fix-queue` (section 6b).
-0a. **Fixes batch 2** (FIX-06 flaky e2e, FIX-07 tooltip symbols, FIX-08 card height jumps): open in `docs/FIXES.md`.
-   Do it before Run 4, so the flaky test doesn't disturb Run 4's e2e runs. FIX-05 is parked (owner decides).
+0. **Fixes batch 2** (branch `fix/batch-2-flaky-tooltip-height`): FIX-07 and FIX-08 done, FIX-06 BLOCKED (cannot
+   reproduce), see `docs/FIXES_LOG.md`. Docs PR #45 is merged (2026-12-15). FIX-05 is parked (owner decides).
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
-   review findings F1–F9). Starts after PR #45 and fixes batch 2 are merged.
+   review findings F1–F9). Starts after fixes batch 2 is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.

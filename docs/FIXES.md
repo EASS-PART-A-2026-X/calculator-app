@@ -138,7 +138,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Options for the owner:** leave it; or make the history list scroll inside a fixed height; or collapse the Saved
   form. Don't start until the owner picks one.
 
-### FIX-06 · Flaky e2e: "rail and sidebar reach the bottom" · OPEN
+### FIX-06 · Flaky e2e: "rail and sidebar reach the bottom" · BLOCKED (cannot reproduce: 120 runs, batch 2)
 - **Seen:** batch 1 (2026-12-14). `frontend/e2e/responsive.spec.js` "rail and sidebar reach the bottom..." failed once
   in a full run ("Status card not fully in viewport") and passed on every rerun, also on the base code.
 - **Cause:** unknown; likely the test reads layout before fonts or the history list settle.
@@ -147,14 +147,14 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Acceptance:** `npx playwright test responsive --repeat-each=10` passes 10/10 on desktop and mobile.
 - **Files (likely):** `frontend/e2e/responsive.spec.js`.
 
-### FIX-07 · History tooltip shows `*` and `/` · OPEN
+### FIX-07 · History tooltip shows `*` and `/` · DONE (batch 2, 8cca9bd)
 - **Seen:** batch 1 review (2026-12-14). The history row shows `3.16337479×444`, but its new `title` tooltip shows the
   raw `3.16337479*444` (`frontend/src/layout/Sidebar.jsx`).
 - **Expected:** the tooltip shows the same symbols as the row (`×`, `÷`).
 - **Acceptance:** e2e or unit check that the row's `title` equals its visible text when not truncated.
 - **Files (likely):** `frontend/src/layout/Sidebar.jsx`.
 
-### FIX-08 · The calculator card height jumps a few pixels while typing · OPEN
+### FIX-08 · The calculator card height jumps a few pixels while typing · DONE (batch 2, 7823952)
 - **Seen:** live site, 2026-12-15, by the reviewing agent. At 1366 and 1280 wide the card is 645px tall when empty,
   650px while the preview line shows (`= 15`), and 637px once the font steps down to `small` (60 digits). The chat
   panel follows, so both panels move a little while typing. At 390 wide it stays 625px.

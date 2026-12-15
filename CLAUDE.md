@@ -6,11 +6,9 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
 
 **Run 3 (redesign + X-ray, phases 17–24) is complete and merged.** Order of the next work:
 
-1. **Docs PR #45**: merge it when the owner says `push and merge docs/publish-step-and-fix-queue`
-   (Publish step, AGENTS.md section 6b). Fixes batch 1 is already merged and live (PR #44).
-2. **Fixes batch 2** (FIX-06, FIX-07, FIX-08): follow `docs/FIXES.md`, log in `docs/FIXES_LOG.md`.
-   Bugs and small improvements always go through `docs/FIXES.md` (process + queue).
-3. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), after 1 and 2 are
+1. **Fixes batch 2** is done on `fix/batch-2-flaky-tooltip-height` (FIX-07, FIX-08; FIX-06 blocked, cannot reproduce).
+   Next: publish it when the owner says `publish batch 2`. Docs PR #45 and batch 1 are already merged.
+2. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), after batch 2 is
    merged. Log every decision in `docs/AUTORUN_LOG.md` as you go.
 
 Claude Code specifics:
