@@ -16,15 +16,9 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
 - For work in this repository this overrides any general "ask first" or "wait for confirmation" preference.
 
 ## Current state and next work
-1. **One-time start-up step (next session).** Not on `main` yet: local commit `7a10351` on
-   `fix/batch-2-flaky-tooltip-height` (batch 2 `### Published` record and status) and the owner's uncommitted doc
-   edits of 2026-12-15 (this file, `AGENTS.md`, `docs/FIXES.md`, `docs/FIXES_LOG.md`, `docs/AUTORUN_PLAN.md`).
-   Carry them into the next branch: `git stash -u`, `git fetch origin`,
-   `git switch -c fix/batch-3-ci-minutes origin/main`, `git cherry-pick 7a10351`, `git stash pop` (resolve keeping
-   both sides), then commit `docs: autonomous mode, publish step, CI findings`.
-2. **Fixes batch 3 — FIX-09** (CI spends more Actions minutes than needed), on that branch. Follow `docs/FIXES.md`;
-   it publishes automatically at the end.
-3. **Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4"), after batch 3 is merged.
+1. **Done:** the one-time start-up step and **fixes batch 3 (FIX-09)**, merged via the Publish step
+   (PR number in `AGENTS.md` section 1).
+2. **Next: Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4").
    Log every decision in `docs/AUTORUN_LOG.md` as you go; it publishes automatically at the end.
 
 ## Claude Code specifics

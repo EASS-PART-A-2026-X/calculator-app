@@ -21,14 +21,14 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Redesign + X-ray (Run 3) | Merged 2026-12-14 (PR #43, `ac686a2`), live |
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
+| Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #PRNUM, live after the mirror |
 | GitHub Actions (course org) | Jobs not started since 2026-12-14 (org billing); CI evidence comes from the mirror repo (section 7) |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Next session:** the one-time start-up step in `CLAUDE.md`, then **fixes batch 3** (FIX-09, CI minutes), which
-   publishes itself (section 6b). FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
-0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
-   review findings F1–F9). Starts after fixes batch 3 is merged; publishes itself at the end.
+0. **Fixes batch 3 (FIX-09) is done.** FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
+0b. **Next: security hardening (Run 4)**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
+   review findings F1–F9). Publishes itself at the end.
 0c. **Course org Actions billing:** only the lecturer (org owner) can fix it; the owner tells him (section 7).
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
@@ -170,7 +170,8 @@ open the PR as a draft (`gh pr create --draft`), don't merge, write it under Nee
 6. **Mirror.** `git fetch origin`, then
    `git push --force https://github.com/oriko9/calculator-app.git origin/main:refs/heads/main`.
    Success: `<old>..<new>` or `(forced update)` in the output, not "Everything up-to-date".
-7. **CI evidence.** The mirror push starts CI in `oriko9/calculator-app` (the owner's own minutes; it runs).
+7. **CI evidence.** (Since FIX-09, CI skips pushes that change only `docs/**` or `*.md`: for a docs-only batch there
+   is no new run, so the PR comment says "CI skipped: docs only".) The mirror push starts CI in `oriko9/calculator-app` (the owner's own minutes; it runs).
    `gh run list -R oriko9/calculator-app --workflow CI --limit 1`, wait for it (`gh run watch <id> -R
    oriko9/calculator-app`), then `gh pr comment <number> --body "Merged as <sha>. Mirror: <line>. CI on the
    mirror: <result + run URL>."` If that CI fails, add a FIX item for the next batch; don't revert on your own.

@@ -164,7 +164,7 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Acceptance:** e2e at 1280×720: the card height is equal (±1px) for an empty display, `12+3` and 60 digits.
 - **Files (likely):** `frontend/src/styles.css`.
 
-### FIX-09 · CI spends more Actions minutes than needed · OPEN
+### FIX-09 · CI spends more Actions minutes than needed · DONE (batch 3, 96068e7)
 - **Seen:** 2026-12-15, reviewing agent (CI investigation, AGENTS.md section 7). `.github/workflows/ci.yml` runs on
   every `push` to any branch and on every `pull_request`, so each push to a PR branch runs CI twice; tag pushes run
   the full CI too (run #54 for `redesign-ready`); docs-only commits run all 7 jobs; `mirror.yml` also starts a runner
