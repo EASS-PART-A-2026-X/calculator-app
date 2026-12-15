@@ -21,7 +21,7 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Redesign + X-ray (Run 3) | Merged 2026-12-14 (PR #43, `ac686a2`), live |
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
-| Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #PRNUM, live after the mirror |
+| Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #47, live after the mirror |
 | GitHub Actions (course org) | Jobs not started since 2026-12-14 (org billing); CI evidence comes from the mirror repo (section 7) |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 

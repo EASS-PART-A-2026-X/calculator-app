@@ -331,3 +331,10 @@ a new queue item if it comes back.
 
 ### Needs human
 - Nothing new. Course org Actions billing still needs the lecturer (AGENTS.md section 7).
+
+### Published
+- PR #47 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/47 · 2026-12-15 · local checks: both workflow files
+  parse as YAML (no service code changed, so no service checks apply).
+- PR checks: failed after ~3 s, the known org billing failure (AGENTS.md section 7), not the code. First sign of
+  FIX-09 working: pushing the branch started no CI run of its own, only the `pull_request` run (before: two runs).
+- Merged on the local checks above (after the merge, in a PR comment: merge sha, mirror line, CI on the mirror).
