@@ -23,8 +23,8 @@ so keep code simple and small. Prefer clarity over cleverness.
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Fixes batch 2** (branch `fix/batch-2-flaky-tooltip-height`): FIX-07 and FIX-08 done, FIX-06 BLOCKED (cannot
-   reproduce), see `docs/FIXES_LOG.md`. Docs PR #45 is merged (2026-12-15). FIX-05 is parked (owner decides).
+0. **Fixes batch 2** merged and mirrored 2026-12-15 (PR #46, `7ebf38b`): FIX-07 and FIX-08 done, FIX-06 BLOCKED (cannot
+   reproduce), see `docs/FIXES_LOG.md`. Next: the reviewing agent checks the live site. FIX-05 is parked (owner decides).
 0b. **Security hardening (Run 4): planned**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
    review findings F1–F9). Starts after fixes batch 2 is merged.
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.

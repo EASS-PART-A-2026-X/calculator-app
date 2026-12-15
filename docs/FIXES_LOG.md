@@ -274,3 +274,11 @@ a new queue item if it comes back.
   `2ccc0e1`, `origin/main` is `1ae86af` (docs only).
 - Decide whether FIX-06 stays BLOCKED (waits for a new failure log) or gets the unproven hardening from FD-07.
 - Ask the reviewing agent to check the live site (FIX-07 tooltip, FIX-08 height).
+
+### Published
+- PR #46 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/46, merged with a merge commit `7ebf38b` (2026-12-15).
+- PR checks failed after ~3s: annotation "The job was not started because recent account payments have failed or your
+  spending limit needs to be increased" (AGENTS.md section 7). Merged on the green local checks above.
+- Mirror by hand: `2ccc0e1..7ebf38b  origin/main -> main` on `oriko9/calculator-app` (also brought PR #45's docs
+  merge `1ae86af` along).
+- Not yet checked on the live site: ask the reviewing agent (FIX-07 tooltip, FIX-08 card height 1280×720).
