@@ -21,7 +21,7 @@ Not in scope: targeted attacks, accounts and passwords (there are none), a payme
 | --- | --- | --- |
 | F1 | No ownership: anyone could list, edit and delete every saved calculation | **Fixed** in phases 28 (`99d2abf`) and 29 (`8b2b8d5`): per-browser `X-Client-Id`; another owner's row is a 404 |
 | F2 | No cap on rows | **Fixed** in phase 28: 100 rows per owner (409), 10,000 in total (503) |
-| F3 | The cloud AI service answers `/parse` without the internal token | **Owner action**: set `AI_SERVICE_TOKEN` in Vercel (section 6). The code already supports it |
+| F3 | The cloud AI service answers `/parse` without the internal token | **Fixed** on 2026-12-17: the owner set `AI_SERVICE_TOKEN` in both Vercel projects (the code already supported it). Direct `/parse` answers 401; Ask the bot works through the backend (reported by the owner) |
 | F4 | `/docs`, `/redoc`, `/openapi.json` public on both cloud services | **Fixed** in phases 26 (`82311c1`) and 27 (`3507867`): off on Vercel, on locally |
 | F5 | No security headers on the web app | **Fixed** in phase 30 (`8d061d2`). The CSP is report-only until the live check |
 | F6 | The backend's 503 echoed the upstream error | **Fixed** in phase 26: fixed text, the reason goes to the server log |
@@ -79,7 +79,7 @@ Live (after the merge and the mirror):
 2. `curl -I https://oriko9-calc-web.vercel.app/` shows the headers; the browser console shows no
    "Content-Security-Policy-Report-Only" messages with PostHog loaded.
 3. Two different browsers (or one normal window and one private window) do not see each other's saved rows.
-4. After section 6: `POST /parse` on the AI host without the token answers 401; the web app's Ask still works.
+4. `POST /parse` on the AI host without the token answers 401; the web app's Ask still works (checked by the owner on 2026-12-17, after `AI_SERVICE_TOKEN` was set).
 
 ## 5. Known limitations (accepted)
 
@@ -93,8 +93,9 @@ Live (after the merge and the mirror):
 
 ## 6. Owner actions in the cloud
 
-1. `AI_SERVICE_TOKEN`: one random string, set first in `oriko9-calc-api`, then in `oriko9-calc-ai`; redeploy both.
-   (Setting it in only one project makes the AI calls fail.) See `AGENTS.md` 5.3.
+1. `AI_SERVICE_TOKEN`: **done on 2026-12-17** (one random string in both `oriko9-calc-api` and `oriko9-calc-ai`).
+   To rotate it: change it first in `oriko9-calc-api`, then in `oriko9-calc-ai`, and redeploy both (with only one
+   project changed the AI calls fail). See `AGENTS.md` 5.3.
 2. Optional: `API_DOCS=on` in a project to bring its `/docs` back (for example for a demo).
 
 ## הסבר בעברית
@@ -114,4 +115,4 @@ Live (after the merge and the mirror):
 - מדיניות התוכן (CSP) כרגע במצב דיווח בלבד, כי אפשר לוודא ש-PostHog עובד איתה רק באתר החי.
 - בכלי PostHog הופעלה הסתרת טקסט, בלי הקלטת מסך ובלי עוגייה, כדי שטקסט שהמשתמש לוחץ עליו לא יישלח החוצה.
 - מה שלא נעשה בכוונה: אין חשבונות משתמשים, ואין הגבלת קצב לפי כתובת IP, כי בשרתים ללא מצב אין זיכרון משותף.
-- פעולה שנשארת לבעלים: להגדיר AI_SERVICE_TOKEN ב-Vercel, קודם בפרויקט ה-API ואחר כך בפרויקט ה-AI, ולפרוס את שניהם.
+- טוקן פנימי: ב-17.12.2026 הוגדר AI_SERVICE_TOKEN בשני פרויקטי Vercel, ולכן קריאה ישירה ל-/parse בלי הטוקן מחזירה 401, ואילו הבוט עובד דרך ה-backend.
