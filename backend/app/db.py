@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import Request
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, create_engine
@@ -37,6 +38,25 @@ def make_engine(database_url: str | None = None) -> Engine:
 
 def init_db(engine: Engine) -> None:
     SQLModel.metadata.create_all(engine)
+    upgrade_schema(engine)
+
+
+def upgrade_schema(engine: Engine) -> None:
+    """Add owner_id to a table created before per-browser ownership. Safe to run again and again.
+
+    create_all never changes an existing table, and we have no migration tool (kept simple on purpose).
+    Old rows get the shared "public" owner, which is exactly how they behaved before.
+    """
+    columns = {column["name"] for column in inspect(engine).get_columns("calculation")}
+    if "owner_id" in columns:
+        return  # new database, or already upgraded: nothing to do (and no table lock on a cold start)
+    # IF NOT EXISTS (Postgres only) keeps two cold starts that upgrade at the same moment from failing.
+    if_not_exists = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
+    with engine.begin() as connection:
+        connection.execute(
+            text(f"ALTER TABLE calculation ADD COLUMN {if_not_exists}owner_id VARCHAR(36) NOT NULL DEFAULT 'public'")
+        )
+        connection.execute(text("CREATE INDEX IF NOT EXISTS ix_calculation_owner_id ON calculation (owner_id)"))
 
 
 def get_session(request: Request) -> Iterator[Session]:

@@ -716,7 +716,7 @@ Files: `ai-service/app/main.py`, `ai-service/app/schemas.py`, `ai-service/tests/
   token tests still pass unchanged.
 Verify: `uv run pytest -q`, ruff check + format, and `uv run python ../evals/run_evals.py` (the score must not drop).
 
-### Phase 28 — Backend: per-browser ownership and row caps  ← NEXT
+### Phase 28 — Backend: per-browser ownership and row caps
 Files: `backend/app/models.py`, `backend/app/db.py`, `backend/app/main.py`, new `backend/tests/test_ownership.py`,
 `backend/README.md` (API section: the optional header, 400/404/409/503).
 - Model: `owner_id: str = Field(max_length=36, index=True)` on `Calculation` only. Not in `CalculationCreate`,
@@ -736,7 +736,7 @@ Files: `backend/app/models.py`, `backend/app/db.py`, `backend/app/main.py`, new 
 - Read `ci.yml` smoke steps and `scripts/*.ps1`: they send no header, so they must keep working unchanged.
 Verify: pytest, ruff check + format.
 
-### Phase 29 — Frontend: client id, PostHog privacy, one UI line
+### Phase 29 — Frontend: client id, PostHog privacy, one UI line  ← NEXT
 Files: new `frontend/src/clientId.js` + `clientId.test.js`, `api.js`, `api.test.js`, `analytics.js`,
 `analytics.test.js`, `SavedCalculations.jsx`, `i18n.js` (if that is where UI strings live), `frontend/e2e/`.
 - `getClientId(storage)`: read `calculato.clientId`; if missing or not a UUID v4, create one with

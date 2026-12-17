@@ -390,7 +390,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 25 | DONE |
 | 26 | DONE |
 | 27 | DONE |
-| 28 | TODO |
+| 28 | DONE |
 | 29 | TODO |
 | 30 | TODO |
 | 31 | TODO |
@@ -403,6 +403,26 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Choice: `docs_enabled()` in `backend/app/main.py` ignores case and spaces; any value other than `on`/`off` is treated as unset (falls back to the `VERCEL` rule).
 - Why: a typo must never stop the app from starting (the grader runs it with no env at all), and on Vercel the fallback is already the safe "off".
 - To change later: edit `docs_enabled()`; tests `test_docs_*` in `backend/tests/test_main.py`.
+
+### D-29 · Phase 28 · Strict client id, cap order, broken cap values
+- Context: the plan says the header must be "a UUID v4 (any case)"; `uuid.UUID()` alone also accepts `{...}`, `urn:uuid:...` and 32 hex characters without hyphens. It does not say what happens when `MAX_ROWS_*` is not a number, or which cap is checked first.
+- Options: accept every form `uuid.UUID` parses; accept only the plain 36-character form; for caps, raise at start-up or fall back.
+- Choice: `get_owner` in `backend/app/main.py` accepts only `str(UUID) == header.lower()` with version 4 (so the stored owner is always the one canonical form). `check_row_caps` checks the per-owner cap first (409, the message the user can act on), then the total cap (503). `limit_from_env` falls back to the default for a missing or non-numeric value.
+- Why: one spelling per owner means the same browser can never end up as two owners; a typo in an env var must not take the API down.
+- To change later: `get_owner`, `limit_from_env`; tests in `backend/tests/test_ownership.py`.
+
+### D-30 · Phase 28 · Upgrade only when the column is missing
+- Context: the plan says to run `ADD COLUMN IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` in `init_db`. On Postgres even a no-op `ALTER TABLE` takes a table lock, and `init_db` runs on every serverless cold start.
+- Options: run the statements on every start (as the plan says); inspect the columns first on both databases and return early when `owner_id` exists.
+- Choice: `upgrade_schema` in `backend/app/db.py` inspects first (both dialects). Only when `owner_id` is missing it runs the ALTER (with `IF NOT EXISTS` on Postgres, so two simultaneous cold starts are safe) and the index in one transaction. New databases get column and index from `create_all`.
+- Why: no lock on a normal cold start; the plan's guarantees (idempotent, safe in parallel) still hold.
+- To change later: `upgrade_schema`; tests `test_the_upgrade_*` and `test_an_old_database_*`.
+
+### D-31 · Phase 28 · Known limit of the row caps
+- Context: the caps are counted and then the row is inserted in separate statements.
+- Choice: left as is (no lock, no unique constraint). Two parallel creates at the cap can exceed it by one or two rows.
+- Why: the caps protect the free quota, not an exact count; a transaction-level lock would be hard to explain and is not needed for that.
+- To change later: wrap the check and the insert in one serializable transaction.
 
 ## R4.3 Needs human
 (filled at the end, see the plan's "Needs human after Run 4")
@@ -424,6 +444,14 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `ai-service/app/schemas.py`: `a`, `b` use `Field(allow_inf_nan=False)`; `explanation` has `max_length=300`. A model answer that breaks them fails output validation, the agent retries once, then `UnexpectedModelBehavior` maps to the existing 422 "The model did not return a usable calculation." (no new code path).
 - Tests in `test_parse.py` +9: docs on by default / off with `API_DOCS=off` / off on `VERCEL` / `API_DOCS=on` wins; NaN, +inf, -inf and a 301-character explanation → 422 (not 500); exactly 300 characters → 200. The internal-token tests pass unchanged.
 - `cd ai-service; uv run pytest -q` → 45 passed (was 36); ruff check clean; ruff format check clean; `uv run python ../evals/run_evals.py` → 26/28 = 92.9% (same as before). `evals/results.md` was rewritten with only a new date and latencies, so it was reverted (not part of the change).
+
+### Phase 28
+- `backend/app/models.py`: `Calculation.owner_id` (`max_length=36`, indexed), only on the table; not in any request or response model.
+- `backend/app/db.py`: `upgrade_schema` called by `init_db` (D-30). `backend/app/main.py`: `get_owner` (D-29), `OwnerDep` on all five `/calculations` routes, `get_or_404(session, id, owner)`, `check_row_caps` (D-29, D-31). `/ai/parse` and `/health` unchanged.
+- `backend/README.md`: API table with the new 400/409/503 codes and a section on the optional header, caps, upgrade and `API_DOCS`.
+- New `backend/tests/test_ownership.py` (20 tests): isolation on list/get/patch/delete, owner can use own rows, no `owner_id` in responses, `owner_id` in a body is 422, public bucket both ways, `public` cannot be claimed, six invalid ids × five routes → 400, uppercase v4 = same owner, per-owner cap 409 and room after delete, total cap 503, broken cap value, update/delete not capped, upgrade of an old SQLite file, index and double `init_db`, new database.
+- CI smoke steps in `ci.yml` and `scripts/*.ps1` send no header (public bucket): read, no change needed.
+- `cd backend; uv run pytest -q` → 81 passed (was 61); `uv run ruff check .` clean; `uv run ruff format --check .` 13 files formatted.
 
 ## R4.5 Final report
 (filled in Phase 31)

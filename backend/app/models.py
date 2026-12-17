@@ -48,6 +48,9 @@ class Calculation(SQLModel, table=True):
     a: float
     b: float
     result: float
+    # Security: whose row this is (the browser's X-Client-Id, or "public"). Only on the table:
+    # it is never in a request body or a response, so a client cannot set or read it.
+    owner_id: str = Field(max_length=36, index=True)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
 

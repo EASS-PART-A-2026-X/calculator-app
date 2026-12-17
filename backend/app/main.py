@@ -2,14 +2,15 @@
 
 import logging
 import os
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.ai_client import AIClient, AIRejected, AIUnavailable
 from app.db import get_session, init_db, make_engine
@@ -30,19 +31,66 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 router = APIRouter(prefix="/calculations", tags=["calculations"])
 
+PUBLIC_OWNER = "public"  # the shared bucket for callers that send no X-Client-Id (curl, Swagger, CI smoke steps)
 
-def get_or_404(session: Session, calculation_id: int) -> Calculation:
+
+def get_owner(x_client_id: Annotated[str | None, Header()] = None) -> str:
+    """Who is calling. No header = the shared "public" bucket. A header must be a UUID v4 (the browser's id).
+
+    This is not a login: the id is a secret the browser keeps, and whoever knows it owns those rows.
+    """
+    if x_client_id is None:
+        return PUBLIC_OWNER
+    try:
+        client_id = uuid.UUID(x_client_id)
+    except ValueError:
+        client_id = None
+    # Only the plain 36-character form is accepted; uuid.UUID alone also takes braces, "urn:uuid:" and so on.
+    if client_id is None or client_id.version != 4 or str(client_id) != x_client_id.lower():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid X-Client-Id header.")
+    return str(client_id)
+
+
+OwnerDep = Annotated[str, Depends(get_owner)]
+
+
+def limit_from_env(name: str, default: int) -> int:
+    """A cap from the environment; a missing or broken value falls back to the default."""
+    try:
+        return int(os.getenv(name, ""))
+    except ValueError:
+        return default
+
+
+def check_row_caps(session: Session, owner: str) -> None:
+    """Security: a script must not be able to fill the free database. Checked on create only."""
+    owned = session.exec(select(func.count()).select_from(Calculation).where(Calculation.owner_id == owner)).one()
+    max_owned = limit_from_env("MAX_ROWS_PER_OWNER", 100)
+    if owned >= max_owned:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Limit reached: up to {max_owned} saved calculations. Delete some first.",
+        )
+    total = session.exec(select(func.count()).select_from(Calculation)).one()
+    if total >= limit_from_env("MAX_ROWS_TOTAL", 10000):
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Storage limit reached.")
+
+
+def get_or_404(session: Session, calculation_id: int, owner: str) -> Calculation:
     calculation = session.get(Calculation, calculation_id)
-    if calculation is None:
+    # Someone else's row looks exactly like a missing one, so its existence is not revealed.
+    if calculation is None or calculation.owner_id != owner:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Calculation not found")
     return calculation
 
 
 @router.post("", response_model=CalculationPublic, status_code=status.HTTP_201_CREATED)
-def create_calculation(payload: CalculationCreate, session: SessionDep) -> Calculation:
+def create_calculation(payload: CalculationCreate, session: SessionDep, owner: OwnerDep) -> Calculation:
+    check_row_caps(session, owner)
     calculation = Calculation(
         **payload.model_dump(),
         result=calculate(payload.operation, payload.a, payload.b),
+        owner_id=owner,
     )
     session.add(calculation)
     session.commit()
@@ -53,21 +101,26 @@ def create_calculation(payload: CalculationCreate, session: SessionDep) -> Calcu
 @router.get("", response_model=list[CalculationPublic])
 def list_calculations(
     session: SessionDep,
+    owner: OwnerDep,
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> list[Calculation]:
-    statement = select(Calculation).order_by(Calculation.id).offset(offset).limit(limit)
+    statement = (
+        select(Calculation).where(Calculation.owner_id == owner).order_by(Calculation.id).offset(offset).limit(limit)
+    )
     return list(session.exec(statement).all())
 
 
 @router.get("/{calculation_id}", response_model=CalculationPublic)
-def read_calculation(calculation_id: int, session: SessionDep) -> Calculation:
-    return get_or_404(session, calculation_id)
+def read_calculation(calculation_id: int, session: SessionDep, owner: OwnerDep) -> Calculation:
+    return get_or_404(session, calculation_id, owner)
 
 
 @router.patch("/{calculation_id}", response_model=CalculationPublic)
-def update_calculation(calculation_id: int, payload: CalculationUpdate, session: SessionDep) -> Calculation:
-    calculation = get_or_404(session, calculation_id)
+def update_calculation(
+    calculation_id: int, payload: CalculationUpdate, session: SessionDep, owner: OwnerDep
+) -> Calculation:
+    calculation = get_or_404(session, calculation_id, owner)
     merged = {
         "operation": calculation.operation,
         "a": calculation.a,
@@ -91,8 +144,8 @@ def update_calculation(calculation_id: int, payload: CalculationUpdate, session:
 
 
 @router.delete("/{calculation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_calculation(calculation_id: int, session: SessionDep) -> Response:
-    session.delete(get_or_404(session, calculation_id))
+def delete_calculation(calculation_id: int, session: SessionDep, owner: OwnerDep) -> Response:
+    session.delete(get_or_404(session, calculation_id, owner))
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

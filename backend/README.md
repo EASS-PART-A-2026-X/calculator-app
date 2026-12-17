@@ -50,11 +50,11 @@ The `calculato-data` volume holds the database, so data survives container resta
 
 | Method | Path | Success | Errors |
 | --- | --- | --- | --- |
-| `POST` | `/calculations` | 201 with the saved calculation | 422 |
-| `GET` | `/calculations?offset=0&limit=100` | 200 with a list | 422 for bad paging (`limit` 1–100, `offset` ≥ 0) |
-| `GET` | `/calculations/{id}` | 200 | 404, 422 for a non-integer id |
-| `PATCH` | `/calculations/{id}` | 200 with the updated calculation | 404, 422 |
-| `DELETE` | `/calculations/{id}` | 204, empty body | 404, including when the calculation was already deleted |
+| `POST` | `/calculations` | 201 with the saved calculation | 400 bad `X-Client-Id`, 409 owner limit, 422, 503 storage limit |
+| `GET` | `/calculations?offset=0&limit=100` | 200 with a list | 400 bad `X-Client-Id`, 422 for bad paging (`limit` 1–100, `offset` ≥ 0) |
+| `GET` | `/calculations/{id}` | 200 | 400 bad `X-Client-Id`, 404, 422 for a non-integer id |
+| `PATCH` | `/calculations/{id}` | 200 with the updated calculation | 400 bad `X-Client-Id`, 404, 422 |
+| `DELETE` | `/calculations/{id}` | 204, empty body | 400 bad `X-Client-Id`, 404, including when the calculation was already deleted |
 | `GET` | `/health` (alias `/healthz`) | 200 `{"status": "ok"}` | |
 
 Example:
@@ -65,6 +65,21 @@ curl -X POST http://127.0.0.1:8000/calculations \
   -d '{"operation": "multiply", "a": 6, "b": 7}'
 # {"id":1,"operation":"multiply","a":6.0,"b":7.0,"result":42.0,"created_at":"...","updated_at":"..."}
 ```
+
+### Who owns a calculation (optional `X-Client-Id` header)
+
+The web app sends a random id (a UUID v4 it keeps in the browser) in the `X-Client-Id` header, and every
+`/calculations` route only sees the rows saved with that id. **The header is optional**: with none (curl, Swagger,
+the CI smoke steps) you use one shared `public` bucket, exactly as before.
+
+- A header that is not a UUID v4 is answered with **400** `Invalid X-Client-Id header.` (upper or lower case is fine).
+- Another owner's row answers **404**, the same as a missing row, so its existence is not revealed.
+- This is not a login: the id is a secret the browser keeps. Whoever knows it can use those rows.
+- **409** `Limit reached: up to 100 saved calculations. Delete some first.` when an owner already has
+  `MAX_ROWS_PER_OWNER` rows (default 100). **503** `Storage limit reached.` when the table holds `MAX_ROWS_TOTAL` rows
+  (default 10000). Both are checked on create only.
+- An existing database is upgraded in place at start-up (`init_db` adds `owner_id`; old rows go to `public`).
+- `API_DOCS=on|off` shows or hides `/docs`, `/redoc`, `/openapi.json`. Unset: hidden on Vercel, shown elsewhere.
 
 ### Schemas and validation
 
