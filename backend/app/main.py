@@ -1,5 +1,7 @@
 """CALCULATO APP API: CRUD for saved calculations, persisted in SQLite."""
 
+import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -21,6 +23,8 @@ from app.models import (
     calculate,
     utc_now,
 )
+
+logger = logging.getLogger(__name__)
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -104,14 +108,29 @@ def ai_parse(payload: AIParseRequest, request: Request) -> dict:
     except AIRejected as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except AIUnavailable as error:
+        # Security: the real reason (upstream status, URL, message) goes to the server log only,
+        # so a caller cannot learn how our services are wired together.
+        logger.warning("AI service unavailable: %s", error)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"AI assistant unavailable: {error}",
+            detail="AI assistant unavailable. Try again later.",
         ) from error
 
 
-def create_app(database_url: str | None = None, ai_client: AIClient | None = None) -> FastAPI:
-    """Build the app. Tests pass their own database URL and AI client; production reads the environment."""
+def docs_enabled() -> bool:
+    """API_DOCS=on|off decides. Unset: off on Vercel (it sets VERCEL), on everywhere else (local, Compose, CI)."""
+    setting = os.getenv("API_DOCS", "").strip().lower()
+    if setting in ("on", "off"):
+        return setting == "on"
+    return not os.getenv("VERCEL")
+
+
+def create_app(
+    database_url: str | None = None,
+    ai_client: AIClient | None = None,
+    docs: bool | None = None,
+) -> FastAPI:
+    """Build the app. Tests pass their own database URL, AI client and docs switch; production reads the environment."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -120,7 +139,16 @@ def create_app(database_url: str | None = None, ai_client: AIClient | None = Non
         yield
         app.state.engine.dispose()
 
-    app = FastAPI(title="CALCULATO APP API", version="1.0.0", lifespan=lifespan)
+    # Security: the public cloud API has no /docs, /redoc or /openapi.json (a ready-made "Try it out" for DELETE).
+    show_docs = docs_enabled() if docs is None else docs
+    app = FastAPI(
+        title="CALCULATO APP API",
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
     app.state.ai = ai_client or AIClient()
     app.include_router(router)
     app.include_router(ai_router)

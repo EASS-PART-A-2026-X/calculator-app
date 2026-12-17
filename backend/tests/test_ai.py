@@ -155,3 +155,14 @@ def test_internal_token_header_is_absent_when_not_configured(monkeypatch):
 
     AIClient(base_url="http://ai.test", transport=httpx.MockTransport(handler)).parse("x")
     assert seen == [False]
+
+
+def test_503_detail_is_fixed_and_hides_the_upstream_message(database_url):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"detail": "secret upstream reason"})
+
+    with make_client(database_url, handler) as client:
+        response = post_parse(client)
+    assert response.status_code == 503
+    assert response.json()["detail"] == "AI assistant unavailable. Try again later."
+    assert "401" not in response.text and "secret" not in response.text

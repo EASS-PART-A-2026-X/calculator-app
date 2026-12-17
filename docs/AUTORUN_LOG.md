@@ -388,7 +388,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | Phase | Status |
 | --- | --- |
 | 25 | DONE |
-| 26 | TODO |
+| 26 | DONE |
 | 27 | TODO |
 | 28 | TODO |
 | 29 | TODO |
@@ -396,7 +396,13 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 31 | TODO |
 
 ## R4.2 Decision log
-(numbering continues at D-28)
+
+### D-28 · Phase 26 · Reading `API_DOCS`
+- Context: the plan says `API_DOCS` is `on` | `off`, unset means "off on Vercel, on elsewhere"; it does not say what a typo does.
+- Options: raise at start-up; treat a typo as "off" (safe); treat a typo as unset.
+- Choice: `docs_enabled()` in `backend/app/main.py` ignores case and spaces; any value other than `on`/`off` is treated as unset (falls back to the `VERCEL` rule).
+- Why: a typo must never stop the app from starting (the grader runs it with no env at all), and on Vercel the fallback is already the safe "off".
+- To change later: edit `docs_enabled()`; tests `test_docs_*` in `backend/tests/test_main.py`.
 
 ## R4.3 Needs human
 (filled at the end, see the plan's "Needs human after Run 4")
@@ -407,6 +413,11 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `git fetch origin`. Preconditions: `origin/autorun/redesign` is contained in `origin/main` (Run 3 merged); `docs/FIXES.md` on `origin/main` shows FIX-01 to FIX-04 as DONE (batch 1). Both met.
 - `git switch -c security/hardening origin/main` (at `629da17`, PR #47) carrying the uncommitted `AGENTS.md` / `CLAUDE.md` edits (autonomy rule "don't stop between tasks"); no conflicts, no stash needed.
 - Committed those docs plus this log skeleton as `docs: Run 4 plan (security hardening)`.
+
+### Phase 26
+- `backend/app/main.py`: `docs_enabled()` and a `docs: bool | None` parameter on `create_app` (decision 4, D-28); `docs_url`/`redoc_url`/`openapi_url` are `None` when off. The AI 503 detail is now exactly `AI assistant unavailable. Try again later.`; the real reason goes to `logger.warning` (decision 5). The 422 path is unchanged.
+- Tests: `test_main.py` +5 (docs on by default; off with `API_DOCS=off`; off with `VERCEL=1`; `API_DOCS=on` beats `VERCEL=1`; `docs=` argument beats env), `test_ai.py` +1 (fixed 503 text, no upstream status or message in the body). The existing `test_ai_down_gives_503` assertion (`"AI assistant unavailable" in detail`) passes unchanged.
+- `cd backend; uv run pytest -q` → 61 passed (was 52); `uv run ruff check .` clean; `uv run ruff format --check .` 12 files formatted.
 
 ## R4.5 Final report
 (filled in Phase 31)

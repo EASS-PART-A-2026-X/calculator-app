@@ -700,7 +700,7 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 - Create the Run 4 log skeleton (status table 25–31, empty sections).
 Verify: `git log --oneline -3` shows the branch on top of `origin/main`; working tree clean except ignored files.
 
-### Phase 26 — Backend: docs switch and quiet 503  ← NEXT
+### Phase 26 — Backend: docs switch and quiet 503
 Files: `backend/app/main.py` (a small helper for the switch), `backend/tests/`.
 - Decision 4 in `create_app` (add a `docs: bool | None = None` parameter so tests don't need env juggling).
 - Decision 5.
@@ -709,7 +709,7 @@ Files: `backend/app/main.py` (a small helper for the switch), `backend/tests/`.
   not contain the upstream message; the existing `test_ai.py` assertion still passes.
 Verify: in `backend/`: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`.
 
-### Phase 27 — AI service: docs switch and output limits
+### Phase 27 — AI service: docs switch and output limits  ← NEXT
 Files: `ai-service/app/main.py`, `ai-service/app/schemas.py`, `ai-service/tests/test_parse.py`.
 - Decision 4 (same three cases) and decision 6.
 - Tests: a `FunctionModel` that returns NaN, inf, or a 301-character explanation ends in 422, not 500; the internal
