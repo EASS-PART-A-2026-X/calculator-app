@@ -756,7 +756,7 @@ Files: new `frontend/src/clientId.js` + `clientId.test.js`, `api.js`, `api.test.
 - Update `npm test` globs only if you add a test in a new folder (AGENTS.md gotcha).
 Verify: `npm test`, `npm run build`, `npm run e2e` (desktop + mobile).
 
-### Phase 30 — Security headers  ← NEXT
+### Phase 30 — Security headers
 Files: `frontend/vercel.json`, `frontend/nginx.conf`.
 - Decision 7. Keep the existing `/sw.js` Cache-Control header in both files.
 - `npm run e2e` uses `vite preview`, which reads neither file, so verify against Compose:
@@ -769,7 +769,7 @@ Files: `frontend/vercel.json`, `frontend/nginx.conf`.
   - `docker compose down -v`.
 Verify: as above.
 
-### Phase 31 — Docs, regression, report
+### Phase 31 — Docs, regression, report  ← NEXT
 Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTORUN_LOG.md`.
 - `docs/SECURITY.md` (English, short):
   1. What we protect and from whom (saved rows, database and Vercel quotas, the AI service; random scripts,

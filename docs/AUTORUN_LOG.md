@@ -392,7 +392,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 27 | DONE |
 | 28 | DONE |
 | 29 | DONE |
-| 30 | TODO |
+| 30 | DONE |
 | 31 | TODO |
 
 ## R4.2 Decision log
@@ -436,6 +436,13 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Why: a key only for this line would be the single translated string in a panel that has none.
 - To change later: move all Saved-panel strings to `i18n.js` in one step.
 
+### D-34 · Phase 30 · nginx headers live in one include file
+- Context: decision 7 warns that a `location` with its own `add_header` (here `/sw.js`) drops the server-level ones, and says "repeat them there or use an `include` file; log the choice".
+- Options: repeat the five lines (one is a 500-character CSP) inside `/sw.js`; one include file used twice.
+- Choice: new `frontend/nginx-security-headers.conf`, copied by the root `Dockerfile` to `/etc/nginx/security-headers.conf`, included at server level and inside `location = /sw.js`. Every header has `always`, so error pages (404, 502) carry them too. `frontend/vercel.json` gets the same five headers for `/(.*)` (its JSON was re-indented by the script that edited it; the old rewrites and the `/sw.js` Cache-Control entry are unchanged).
+- Why: the CSP is written once per host instead of twice; the Dockerfile needs one extra `COPY` line.
+- To change later: edit the include file and `vercel.json` together (the same set must stay in both).
+
 ## R4.3 Needs human
 (filled at the end, see the plan's "Needs human after Run 4")
 
@@ -470,6 +477,13 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Unit tests: new `clientId.test.js` (7: stable and valid, stored id kept, junk replaced, storage throws or missing, `getRandomValues` fallback incl. fixed bytes, `randomUUID` used, real crypto differs), `api.test.js` +2 (header on GET, GET-by-id, POST, PATCH, DELETE and AI parse; `checkHealth` sends none), `analytics.test.js` +1 (privacy options).
 - e2e: new `privacy.spec.js` (context A saves, fresh context B sees `No saved calculations yet.`, A keeps its row after reload; help line visible). No existing e2e seeds rows through the API, and every test gets a fresh context (new id, empty list), so no existing assertion changed.
 - `npm test` → 64 passed (was 54); `npm run build` ok; `npm run e2e` (desktop + mobile) → 49 passed, 13 skipped (desktop-only/mobile-only and `SCREENSHOTS`), was 45 passed, 13 skipped.
+
+### Phase 30
+- Files: `frontend/vercel.json`, `frontend/nginx.conf`, new `frontend/nginx-security-headers.conf`, `Dockerfile` (D-34). The CSP is `Content-Security-Policy-Report-Only` (decision 7); no HSTS in nginx.
+- `node -e "JSON.parse(...vercel.json...)"` → valid.
+- `docker compose up --build --wait` (all three healthy). `curl -sI http://127.0.0.1:8501/` and `/sw.js` show `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), ...`, `Content-Security-Policy-Report-Only: default-src 'self'; ...`; `/sw.js` still has `Cache-Control: no-cache`. `/api/health` (a HEAD request answers 405 as before) carries the headers too.
+- One-off Playwright script (kept outside the repo): open `http://127.0.0.1:8501`, type `7*6=` on the keyboard, save `8 + 5` in the Saved form, toggle X-ray, wait for fonts → **0 console messages, 0 Content-Security-Policy reports, 0 failed requests**; fonts loaded: Inter, JetBrains Mono; saved row `8 + 5 = 13`. PostHog was not loaded (no key in Compose), so its two hosts in the CSP can only be confirmed on the live site (Needs human).
+- `docker compose down -v` done.
 
 ## R4.5 Final report
 (filled in Phase 31)
