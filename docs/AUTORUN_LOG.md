@@ -515,3 +515,8 @@ Test counts, before → after: backend 55 → 81, ai-service 36 → 45, frontend
 Decisions: D-28 `API_DOCS` typo falls back to the `VERCEL` rule · D-29 strict plain-form v4 id, per-owner cap checked first, broken cap env falls back · D-30 upgrade runs only when `owner_id` is missing (no lock on a normal cold start) · D-31 caps are not atomic (one or two rows over under a race) · D-32 client id details (injected storage and crypto, one catch for every failure) · D-33 *Deviation:* the Saved panel help line is a plain English string (the panel has no i18n keys) · D-34 nginx headers in one include file with a `COPY` line in the root `Dockerfile`.
 
 Needs human: see R4.3.
+
+### Published
+- PR #48 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/48>, opened 2026-12-17 from `security/hardening` (tag `security-ready` pushed).
+- Local checks (all green): backend 81 passed · ai-service 45 passed, evals 26/28 · frontend unit 64 passed, build ok, e2e 49 passed (13 skipped) · ruff check and format clean · clean-clone Compose smoke test passed.
+- PR checks in the course org: **ran this time and all 7 passed** (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend unit tests and build, Browser e2e 1m13s, Docker Compose integration 44s), run <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50041648585>. The org's Actions billing seems to be fixed again; not confirmed by the lecturer.

@@ -22,8 +22,8 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
 | Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #47, live after the mirror |
-| GitHub Actions (course org) | Jobs not started since 2026-12-14 (org billing); CI evidence comes from the mirror repo (section 7) |
-| Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP report-only), PostHog masking. Merged via the Publish step (PR number in `docs/AUTORUN_LOG.md`, Run 4 `### Published`), live after the mirror. Details: `docs/SECURITY.md` |
+| GitHub Actions (course org) | Jobs did not start from 2026-12-14 (org billing); on 2026-12-17 the checks of PR #48 ran and passed (all 7 jobs), so billing looks fixed; the mirror repo stays a second source of CI evidence (section 7) |
+| Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP report-only), PostHog masking. Merged in PR #48 (2026-12-17), live after the mirror. Details: `docs/SECURITY.md` |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
