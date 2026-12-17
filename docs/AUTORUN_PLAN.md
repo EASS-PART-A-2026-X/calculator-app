@@ -688,7 +688,7 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 
 ## PHASES
 
-### Phase 25 — Preconditions, branch, plan commit  ← NEXT
+### Phase 25 — Preconditions, branch, plan commit
 - `git fetch origin`. Run 3 must already be merged: `git branch -r --contains autorun/redesign` must list
   `origin/main`. (Don't use `git merge-base`: the local settings deny `git merge*` commands.)
   If it is not merged: mark 25 `BLOCKED (Run 3 PR not merged yet)` in a new Run 4 log section and stop.
@@ -700,7 +700,7 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 - Create the Run 4 log skeleton (status table 25–31, empty sections).
 Verify: `git log --oneline -3` shows the branch on top of `origin/main`; working tree clean except ignored files.
 
-### Phase 26 — Backend: docs switch and quiet 503
+### Phase 26 — Backend: docs switch and quiet 503  ← NEXT
 Files: `backend/app/main.py` (a small helper for the switch), `backend/tests/`.
 - Decision 4 in `create_app` (add a `docs: bool | None = None` parameter so tests don't need env juggling).
 - Decision 5.

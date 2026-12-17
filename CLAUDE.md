@@ -13,6 +13,7 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
   decision whose title starts with `Deviation:` (what the docs say, what you did, why).
 - **Always finish by publishing:** commit, push, PR, merge commit, mirror, CI evidence — the Publish step in
   AGENTS.md section 6b, automatically at the end of every fix batch and every run (only with green local checks).
+- **Don't stop between tasks:** after a Publish step, continue with the next item below; stop only when none is left.
 - For work in this repository this overrides any general "ask first" or "wait for confirmation" preference.
 
 ## Current state and next work

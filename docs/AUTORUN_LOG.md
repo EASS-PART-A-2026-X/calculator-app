@@ -379,3 +379,34 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Calculator: the hint inside the display is empty when there is no expression (the status line keeps "Ready to calculate"). Note: with an expression typed, the hint still reads "Ready to calculate", as before; say so if that should go too.
 - New e2e: rail and sidebar height equals page height at 1280x500 and the Status card can be scrolled fully into view, History heading is one line; singular tag; no hint in an empty display.
 - Result: `npm test` 52 pass; build ok; `npm run e2e` 37 passed (desktop + mobile).
+
+
+# Run 4 — Security hardening
+
+## R4.1 Status
+
+| Phase | Status |
+| --- | --- |
+| 25 | DONE |
+| 26 | TODO |
+| 27 | TODO |
+| 28 | TODO |
+| 29 | TODO |
+| 30 | TODO |
+| 31 | TODO |
+
+## R4.2 Decision log
+(numbering continues at D-28)
+
+## R4.3 Needs human
+(filled at the end, see the plan's "Needs human after Run 4")
+
+## R4.4 Action log
+
+### Phase 25
+- `git fetch origin`. Preconditions: `origin/autorun/redesign` is contained in `origin/main` (Run 3 merged); `docs/FIXES.md` on `origin/main` shows FIX-01 to FIX-04 as DONE (batch 1). Both met.
+- `git switch -c security/hardening origin/main` (at `629da17`, PR #47) carrying the uncommitted `AGENTS.md` / `CLAUDE.md` edits (autonomy rule "don't stop between tasks"); no conflicts, no stash needed.
+- Committed those docs plus this log skeleton as `docs: Run 4 plan (security hardening)`.
+
+## R4.5 Final report
+(filled in Phase 31)

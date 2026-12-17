@@ -175,7 +175,8 @@ open the PR as a draft (`gh pr create --draft`), don't merge, write it under Nee
    `gh run list -R oriko9/calculator-app --workflow CI --limit 1`, wait for it (`gh run watch <id> -R
    oriko9/calculator-app`), then `gh pr comment <number> --body "Merged as <sha>. Mirror: <line>. CI on the
    mirror: <result + run URL>."` If that CI fails, add a FIX item for the next batch; don't revert on your own.
-8. **Hand over.** Short summary for the owner (the reviewing agent checks the live site). Stop.
+8. **Hand over and continue.** Short summary for the owner (the reviewing agent checks the live site). Then go on
+   with the next item under "Current state and next work" in `CLAUDE.md`; stop only when nothing is left there.
 
 ---
 
