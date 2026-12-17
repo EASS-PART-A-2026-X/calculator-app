@@ -446,8 +446,8 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ## R4.3 Needs human
 1. The Publish step ran at the end of this run (see `### Published` below). If it stopped on a red check or a missing `gh`, finish what it says.
 2. ~~Set `AI_SERVICE_TOKEN`~~ **DONE 2026-12-17** (finding F3; the owner set it in both Vercel projects; direct `/parse` answers 401, Ask the bot works via the backend; reported by the owner, recorded in a docs-only follow-up). Rotation order: `docs/SECURITY.md` section 6.
-3. **Live check with the reviewing agent** (list in `docs/SECURITY.md` section 4): `/docs` 404 on both API hosts, the headers on the web app, a console free of CSP report-only messages **with PostHog loaded** (Compose has no PostHog key, so its two hosts in the CSP are untested), two browsers isolated, AI parse still works, PostHog events still arrive.
-4. Then a tiny follow-up branch switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and `frontend/nginx-security-headers.conf`.
+3. **DONE 2026-12-17** (reviewing agent; details in FIX-10 in `docs/FIXES.md`). ~~Live check with the reviewing agent~~ (list in `docs/SECURITY.md` section 4): `/docs` 404 on both API hosts, the headers on the web app, a console free of CSP report-only messages **with PostHog loaded** (Compose has no PostHog key, so its two hosts in the CSP are untested), two browsers isolated, AI parse still works, PostHog events still arrive.
+4. **DONE** (FIX-10, fixes batch 4). ~~Then a tiny follow-up branch switches~~ `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and `frontend/nginx-security-headers.conf`.
 5. Rows saved before Run 4 are in the shared `public` bucket: the live site's browsers will not see them (they see only their own id). That is expected; they can be deleted in the Supabase dashboard if wanted.
 
 ## R4.4 Action log

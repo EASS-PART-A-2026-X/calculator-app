@@ -22,17 +22,16 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
 | Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #47, live after the mirror |
+| Fixes batch 4 (FIX-05, FIX-10) | Status card sticks to the window bottom on wide screens; CSP enforced after the live check. Branch `fix/batch-4-csp-status-card` |
 | GitHub Actions (course org) | Jobs did not start from 2026-12-14 (org billing); on 2026-12-17 the checks of PR #48 ran and passed (all 7 jobs), so billing looks fixed; the mirror repo stays a second source of CI evidence (section 7) |
-| Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP report-only), PostHog masking. Merged in PR #48 (2026-12-17), live after the mirror. Details: `docs/SECURITY.md` |
+| Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP enforced since FIX-10), PostHog masking. Merged in PR #48 (2026-12-17), live after the mirror. Details: `docs/SECURITY.md` |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
-0. **Fixes batch 3 (FIX-09) is done.** FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
+0. **Fixes batch 4 (FIX-05, FIX-10) is done.** FIX-06 is BLOCKED (cannot reproduce); no item is OPEN or PARKED.
 0b. **Run 4 (security hardening) is done** (see the status table). `AI_SERVICE_TOKEN` is set in
-   both Vercel projects (2026-12-17, finding F3 fixed). Follow-ups: the rest of the live check in `docs/SECURITY.md`
-   section 4 (docs 404, headers, console with PostHog, two browsers); then a tiny branch
-   switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and
-   `frontend/nginx-security-headers.conf`.
+   both Vercel projects (2026-12-17, finding F3 fixed). The live check in `docs/SECURITY.md` section 4 passed on
+   2026-12-17 (docs 404, headers, console with PostHog, two browsers, token), and FIX-10 enforces the CSP.
 0c. **Course org Actions billing:** only the lecturer (org owner) can fix it; the owner tells him (section 7).
 1. Done: `AI_SERVICE_TOKEN` is set in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
