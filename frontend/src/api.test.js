@@ -11,6 +11,7 @@ import {
   parseFieldErrors,
   updateCalculation,
 } from "./api.js";
+import { getClientId, isClientId } from "./clientId.js";
 import { getSnapshot, resetXray } from "./xray/xrayStore.js";
 
 function fakeFetch(status, body) {
@@ -29,6 +30,29 @@ function fakeFetch(status, body) {
   impl.calls = calls;
   return impl;
 }
+
+test("every /api call sends the same valid X-Client-Id (GET, POST, PATCH, DELETE, AI)", async () => {
+  const f = fakeFetch(200, {});
+  await listCalculations(f);
+  await getCalculation(1, f);
+  await createCalculation({ operation: "add", a: 1, b: 2 }, f);
+  await updateCalculation(1, { a: 5 }, f);
+  await deleteCalculation(1, f);
+  await parseText("1 plus 2", f);
+  assert.equal(f.calls.length, 6);
+  const id = f.calls[0].options.headers["X-Client-Id"];
+  assert.ok(isClientId(id));
+  assert.equal(id, getClientId());
+  for (const call of f.calls) assert.equal(call.options.headers["X-Client-Id"], id);
+  assert.equal(f.calls[0].options.headers["Content-Type"], undefined); // no body, no content type
+  assert.equal(f.calls[2].options.headers["Content-Type"], "application/json");
+});
+
+test("checkHealth sends no client id", async () => {
+  const f = fakeFetch(200, {});
+  await checkHealth(f);
+  assert.equal(f.calls[0].options.headers, undefined);
+});
 
 test("listCalculations GETs /api/calculations", async () => {
   const f = fakeFetch(200, [{ id: 1 }]);

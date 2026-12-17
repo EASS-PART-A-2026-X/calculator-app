@@ -736,7 +736,7 @@ Files: `backend/app/models.py`, `backend/app/db.py`, `backend/app/main.py`, new 
 - Read `ci.yml` smoke steps and `scripts/*.ps1`: they send no header, so they must keep working unchanged.
 Verify: pytest, ruff check + format.
 
-### Phase 29 — Frontend: client id, PostHog privacy, one UI line  ← NEXT
+### Phase 29 — Frontend: client id, PostHog privacy, one UI line
 Files: new `frontend/src/clientId.js` + `clientId.test.js`, `api.js`, `api.test.js`, `analytics.js`,
 `analytics.test.js`, `SavedCalculations.jsx`, `i18n.js` (if that is where UI strings live), `frontend/e2e/`.
 - `getClientId(storage)`: read `calculato.clientId`; if missing or not a UUID v4, create one with
@@ -756,7 +756,7 @@ Files: new `frontend/src/clientId.js` + `clientId.test.js`, `api.js`, `api.test.
 - Update `npm test` globs only if you add a test in a new folder (AGENTS.md gotcha).
 Verify: `npm test`, `npm run build`, `npm run e2e` (desktop + mobile).
 
-### Phase 30 — Security headers
+### Phase 30 — Security headers  ← NEXT
 Files: `frontend/vercel.json`, `frontend/nginx.conf`.
 - Decision 7. Keep the existing `/sw.js` Cache-Control header in both files.
 - `npm run e2e` uses `vite preview`, which reads neither file, so verify against Compose:

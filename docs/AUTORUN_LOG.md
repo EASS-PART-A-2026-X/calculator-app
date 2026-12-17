@@ -391,7 +391,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 26 | DONE |
 | 27 | DONE |
 | 28 | DONE |
-| 29 | TODO |
+| 29 | DONE |
 | 30 | TODO |
 | 31 | TODO |
 
@@ -424,6 +424,18 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Why: the caps protect the free quota, not an exact count; a transaction-level lock would be hard to explain and is not needed for that.
 - To change later: wrap the check and the insert in one serializable transaction.
 
+### D-32 · Phase 29 · Client id details
+- Context: the plan describes `getClientId(storage)` but leaves a few details open.
+- Choice: `frontend/src/clientId.js` takes the storage and `crypto` as parameters (tests pass fakes). A stored value that is a valid v4 is returned in lower case and not rewritten. Any failure of `getItem`/`setItem`/`crypto` falls into one `catch` that keeps a single in-memory id for the page. `request()` always builds a headers object (`X-Client-Id`, plus `Content-Type` when there is a body); `checkHealth` is untouched and sends no id.
+- Why: one `try/catch` is easy to explain; the backend lower-cases the header anyway, so a stored upper-case id still maps to the same owner.
+- To change later: `getClientId`; tests in `clientId.test.js` and the "every /api call sends..." test in `api.test.js`.
+
+### D-33 · Phase 29 · Help line is plain English, no i18n key
+- Context: the plan says the help line is "translated the same way as the other UI strings". The Saved panel (title, form, empty state, buttons) is hard-coded English and has no i18n keys; only the calculator display and its status line go through `i18n.js`.
+- Choice: *Deviation:* the line "Saved calculations belong to this browser." is a plain string in `SavedCalculations.jsx` (class `side-note`, in `styles.css`), like its neighbours.
+- Why: a key only for this line would be the single translated string in a panel that has none.
+- To change later: move all Saved-panel strings to `i18n.js` in one step.
+
 ## R4.3 Needs human
 (filled at the end, see the plan's "Needs human after Run 4")
 
@@ -452,6 +464,12 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - New `backend/tests/test_ownership.py` (20 tests): isolation on list/get/patch/delete, owner can use own rows, no `owner_id` in responses, `owner_id` in a body is 422, public bucket both ways, `public` cannot be claimed, six invalid ids × five routes → 400, uppercase v4 = same owner, per-owner cap 409 and room after delete, total cap 503, broken cap value, update/delete not capped, upgrade of an old SQLite file, index and double `init_db`, new database.
 - CI smoke steps in `ci.yml` and `scripts/*.ps1` send no header (public bucket): read, no change needed.
 - `cd backend; uv run pytest -q` → 81 passed (was 61); `uv run ruff check .` clean; `uv run ruff format --check .` 13 files formatted.
+
+### Phase 29
+- New `frontend/src/clientId.js` (D-32): `getClientId`, `createClientId` (randomUUID, else a v4 built from `getRandomValues`), `isClientId`. `api.js` `request()` sends `X-Client-Id` on every call. `analytics.js` adds `mask_all_text`, `mask_all_element_attributes`, `disable_session_recording`, `persistence: "localStorage"`; autocapture and pageview stay on; the client id is never passed to PostHog. `SavedCalculations.jsx`: help line under the title (D-33), CSS `.side-note`; no accessible names changed.
+- Unit tests: new `clientId.test.js` (7: stable and valid, stored id kept, junk replaced, storage throws or missing, `getRandomValues` fallback incl. fixed bytes, `randomUUID` used, real crypto differs), `api.test.js` +2 (header on GET, GET-by-id, POST, PATCH, DELETE and AI parse; `checkHealth` sends none), `analytics.test.js` +1 (privacy options).
+- e2e: new `privacy.spec.js` (context A saves, fresh context B sees `No saved calculations yet.`, A keeps its row after reload; help line visible). No existing e2e seeds rows through the API, and every test gets a fresh context (new id, empty list), so no existing assertion changed.
+- `npm test` → 64 passed (was 54); `npm run build` ok; `npm run e2e` (desktop + mobile) → 49 passed, 13 skipped (desktop-only/mobile-only and `SCREENSHOTS`), was 45 passed, 13 skipped.
 
 ## R4.5 Final report
 (filled in Phase 31)
