@@ -13,13 +13,14 @@ All project context, status, deployment details and rules are in AGENTS.md (shar
   decision whose title starts with `Deviation:` (what the docs say, what you did, why).
 - **Always finish by publishing:** commit, push, PR, merge commit, mirror, CI evidence — the Publish step in
   AGENTS.md section 6b, automatically at the end of every fix batch and every run (only with green local checks).
+- **Don't stop between tasks:** after a Publish step, continue with the next item below; stop only when none is left.
 - For work in this repository this overrides any general "ask first" or "wait for confirmation" preference.
 
 ## Current state and next work
-1. **Done:** the one-time start-up step and **fixes batch 3 (FIX-09)**, merged via the Publish step
-   (PR number in `AGENTS.md` section 1).
-2. **Next: Run 4 — security hardening**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4").
-   Log every decision in `docs/AUTORUN_LOG.md` as you go; it publishes automatically at the end.
+1. **Done:** the one-time start-up step, **fixes batch 3 (FIX-09)** and **Run 4 — security hardening**
+   (phases 25–31, tag `security-ready`), merged via the Publish step (PR numbers in `AGENTS.md` section 1 and the logs).
+2. **Next:** nothing is queued for agents. Owner/reviewer follow-ups are in `AGENTS.md` section 1 (Open tasks) and
+   `docs/AUTORUN_LOG.md` Run 4 "Needs human". New work: a new batch in `docs/FIXES.md` or a new run section.
 
 ## Claude Code specifics
 - `.claude/settings.json` (local, not committed) is the owner's file: what it allows, asks or denies is his choice.

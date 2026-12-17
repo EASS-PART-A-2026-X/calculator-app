@@ -1,6 +1,7 @@
 // Small client for the backend API. All calls go to same-origin /api (proxied to the backend).
 
 import { EVENTS, track } from "./analytics.js";
+import { getClientId } from "./clientId.js";
 import { logRequest } from "./xray/xrayStore.js";
 
 const BASE = "/api";
@@ -61,7 +62,8 @@ export async function request(path, options = {}, fetchImpl = globalThis.fetch) 
   try {
     response = await fetchImpl(`${BASE}${path}`, {
       ...options,
-      headers: options.body ? { "Content-Type": "application/json" } : undefined,
+      // X-Client-Id tells the backend whose saved calculations these are (see clientId.js).
+      headers: { "X-Client-Id": getClientId(), ...(options.body ? { "Content-Type": "application/json" } : {}) },
       signal: controller.signal,
     });
   } catch {

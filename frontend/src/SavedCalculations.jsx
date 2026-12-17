@@ -208,6 +208,7 @@ export default function SavedCalculations({ refreshKey = 0, prefill = null }) {
   return (
     <section className="saved-panel" aria-labelledby="saved-title" data-component="SavedCalculations" data-xray={xrayTag}>
       <h2 id="saved-title" className="side-title">Saved · server</h2>
+      <p className="side-note">Saved calculations belong to this browser.</p>
 
       {/* Error banners sit at the top of the panel; the form below keeps its values. */}
       {!loading && loadError && (

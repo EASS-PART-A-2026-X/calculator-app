@@ -22,13 +22,16 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Fixes batch 1 (layout) | Merged 2026-12-15 (PR #44, `2ccc0e1`), live, checked by the reviewing agent |
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
 | Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #47, live after the mirror |
-| GitHub Actions (course org) | Jobs not started since 2026-12-14 (org billing); CI evidence comes from the mirror repo (section 7) |
+| GitHub Actions (course org) | Jobs did not start from 2026-12-14 (org billing); on 2026-12-17 the checks of PR #48 ran and passed (all 7 jobs), so billing looks fixed; the mirror repo stays a second source of CI evidence (section 7) |
+| Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP report-only), PostHog masking. Merged in PR #48 (2026-12-17), live after the mirror. Details: `docs/SECURITY.md` |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
 
 ### Open tasks
 0. **Fixes batch 3 (FIX-09) is done.** FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
-0b. **Next: security hardening (Run 4)**, phases 25–31 in `docs/AUTORUN_PLAN.md` (section "RUN 4", with the
-   review findings F1–F9). Publishes itself at the end.
+0b. **Run 4 (security hardening) is done** (see the status table). Owner and reviewer follow-ups: set
+   `AI_SERVICE_TOKEN` (5.3, finding F3); the live check listed in `docs/SECURITY.md` section 4; then a tiny branch
+   switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and
+   `frontend/nginx-security-headers.conf`.
 0c. **Course org Actions billing:** only the lecturer (org owner) can fix it; the owner tells him (section 7).
 1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
@@ -44,7 +47,7 @@ Three independent services. Calls go one way only: **frontend → backend → ai
 | Service | Tech | Local port | Responsibility |
 | --- | --- | --- | --- |
 | frontend | React 18 + Vite, served by nginx (non-root) | 8501 | UI, Loading/Empty/Error states. Calls only `/api/...` (same origin). Never touches the DB |
-| backend | FastAPI + SQLModel | 8000 | The only owner of the data. CRUD on `/calculations`, `/health`, `/ai/parse`. 422 bad input, 404 missing, **503 when the AI fails** |
+| backend | FastAPI + SQLModel | 8000 | The only owner of the data. CRUD on `/calculations` (per browser, header `X-Client-Id`), `/health`, `/ai/parse`. 400 bad id, 409/503 row caps, 422 bad input, 404 missing or not yours, **503 when the AI fails** |
 | ai-service | FastAPI + Pydantic AI | 8001 | Agent with a tool + structured output. Text → `{operation, a, b, explanation}`. Default model: offline rule parser (`FunctionModel`), so no key is needed |
 
 ### Local / grader setup (what the course checks)
@@ -75,6 +78,7 @@ browser → oriko9-calc-web (Vercel, static Vite build; rewrites /api/* → back
 | `.github/workflows/ci.yml` | lint, unit, ai-service + evals, e2e, compose-integration |
 | `.github/workflows/mirror.yml` | Copies every push on `main` to the personal repo (see 5.1) |
 | `docs/DEPLOYMENT.md` | Step-by-step cloud setup |
+| `docs/SECURITY.md` | Run 4: findings F1–F9, how each control works, how to verify, limitations, Hebrew summary |
 | `docs/AUTORUN_LOG.md` | Full log of the autonomous runs: every step, decision (D-01…D-11) and check |
 | `docs/AUTORUN_PLAN.md` | The phase plan those runs followed (phases 0–16) |
 
@@ -112,7 +116,7 @@ cd frontend;   npm install; npm test; npm run build; npm run e2e
 | Project | Root dir | Env vars (names only, values live in Vercel) |
 | --- | --- | --- |
 | `oriko9-calc-web` | `frontend` | `VITE_POSTHOG_KEY` (type **Config**, PostHog project token `phc_...`) |
-| `oriko9-calc-api` | `backend` | `DATABASE_URL` (Supabase transaction pooler URI, secret), `AI_SERVICE_URL=https://oriko9-calc-ai.vercel.app` |
+| `oriko9-calc-api` | `backend` | `DATABASE_URL` (Supabase transaction pooler URI, secret), `AI_SERVICE_URL=https://oriko9-calc-ai.vercel.app`; optional `API_DOCS`, `MAX_ROWS_PER_OWNER`, `MAX_ROWS_TOTAL` |
 | `oriko9-calc-ai` | `ai-service` | none yet (optional `AI_SERVICE_TOKEN`, `GROQ_API_KEY`) |
 
 The backend URL appears in exactly one place: `frontend/vercel.json` (rewrite destination).
@@ -121,11 +125,13 @@ The backend URL appears in exactly one place: `frontend/vercel.json` (rewrite de
 In the cloud the AI service has a public URL. If the same random string is set as `AI_SERVICE_TOKEN`
 in **both** `oriko9-calc-api` and `oriko9-calc-ai`, the backend sends it in the `X-Internal-Token` header
 and the AI service rejects any `/parse` call without it (401). Unset = no check (local and Compose).
+Set it in `oriko9-calc-api` first, then in `oriko9-calc-ai` (only one of them = the AI calls fail), and redeploy both.
 After changing env vars, redeploy both projects.
 
 ### 5.4 Other services
 - **Supabase**: project in Frankfurt. Free plan pauses after 7 idle days; resume from the dashboard.
-- **PostHog**: EU cloud, project 375297. Events: pageviews + `calculation_created/updated/deleted`,
+- **PostHog**: EU cloud, project 375297. Autocapture and pageviews are on, but text and element attributes are masked, session recording is off and the id
+  lives in `localStorage` (no cookie); no calculation values or client id are sent. Events: pageviews + `calculation_created/updated/deleted`,
   `ai_parse_succeeded/failed`, `api_unreachable`. No typed text, no personal data.
 - **Groq**: deliberately not used (owner's decision). Code supports it via `GROQ_API_KEY`.
 
@@ -175,7 +181,8 @@ open the PR as a draft (`gh pr create --draft`), don't merge, write it under Nee
    `gh run list -R oriko9/calculator-app --workflow CI --limit 1`, wait for it (`gh run watch <id> -R
    oriko9/calculator-app`), then `gh pr comment <number> --body "Merged as <sha>. Mirror: <line>. CI on the
    mirror: <result + run URL>."` If that CI fails, add a FIX item for the next batch; don't revert on your own.
-8. **Hand over.** Short summary for the owner (the reviewing agent checks the live site). Stop.
+8. **Hand over and continue.** Short summary for the owner (the reviewing agent checks the live site). Then go on
+   with the next item under "Current state and next work" in `CLAUDE.md`; stop only when nothing is left there.
 
 ---
 
@@ -202,6 +209,10 @@ open the PR as a draft (`gh pr create --draft`), don't merge, write it under Nee
 
 ---
 
+- **Every `/api` call must go through `request()`** in `api.js`: it adds the `X-Client-Id` header (without it the call would read the shared `public` bucket) and logs to X-ray. Only `checkHealth` is outside on purpose.
+- **nginx `add_header` inheritance:** a `location` with its own `add_header` (`/sw.js`) drops the server-level ones. The five security headers live in `frontend/nginx-security-headers.conf` and are `include`d in both places; keep `vercel.json` in step.
+- **`VERCEL` decides the docs switch:** `/docs`, `/redoc`, `/openapi.json` are off whenever the env var `VERCEL` is set (Vercel sets it) unless `API_DOCS=on`; on everywhere else.
+- **`init_db` upgrades an old table in place** (`upgrade_schema` adds `owner_id`, default `public`); there is no Alembic. A new column needs the same kind of step.
 - **X-ray hooks are in `api.js` and `analytics.js`.** Any new fetch must go through `request()` so it shows in the Network log. The health poll deliberately does not (`checkHealth`), or it would flood the log and fire `api_unreachable`.
 - **e2e selectors depend on accessible names** (list in `docs/AUTORUN_PLAN.md`, Run 3 rules). Rail buttons are named `Calculator`, `Saved`, `Ask the bot`, `X-ray mode`, `Settings`; keep them from clashing with `Ask` / `Save` (exact matches) and digit keys.
 - **`npm test` lists its globs** (`src/*.test.js src/xray/*.test.js`): a test in a new folder must be added to the script.

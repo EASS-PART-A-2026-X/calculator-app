@@ -379,3 +379,144 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - Calculator: the hint inside the display is empty when there is no expression (the status line keeps "Ready to calculate"). Note: with an expression typed, the hint still reads "Ready to calculate", as before; say so if that should go too.
 - New e2e: rail and sidebar height equals page height at 1280x500 and the Status card can be scrolled fully into view, History heading is one line; singular tag; no hint in an empty display.
 - Result: `npm test` 52 pass; build ok; `npm run e2e` 37 passed (desktop + mobile).
+
+
+# Run 4 — Security hardening
+
+## R4.1 Status
+
+| Phase | Status |
+| --- | --- |
+| 25 | DONE |
+| 26 | DONE |
+| 27 | DONE |
+| 28 | DONE |
+| 29 | DONE |
+| 30 | DONE |
+| 31 | DONE |
+
+## R4.2 Decision log
+
+### D-28 · Phase 26 · Reading `API_DOCS`
+- Context: the plan says `API_DOCS` is `on` | `off`, unset means "off on Vercel, on elsewhere"; it does not say what a typo does.
+- Options: raise at start-up; treat a typo as "off" (safe); treat a typo as unset.
+- Choice: `docs_enabled()` in `backend/app/main.py` ignores case and spaces; any value other than `on`/`off` is treated as unset (falls back to the `VERCEL` rule).
+- Why: a typo must never stop the app from starting (the grader runs it with no env at all), and on Vercel the fallback is already the safe "off".
+- To change later: edit `docs_enabled()`; tests `test_docs_*` in `backend/tests/test_main.py`.
+
+### D-29 · Phase 28 · Strict client id, cap order, broken cap values
+- Context: the plan says the header must be "a UUID v4 (any case)"; `uuid.UUID()` alone also accepts `{...}`, `urn:uuid:...` and 32 hex characters without hyphens. It does not say what happens when `MAX_ROWS_*` is not a number, or which cap is checked first.
+- Options: accept every form `uuid.UUID` parses; accept only the plain 36-character form; for caps, raise at start-up or fall back.
+- Choice: `get_owner` in `backend/app/main.py` accepts only `str(UUID) == header.lower()` with version 4 (so the stored owner is always the one canonical form). `check_row_caps` checks the per-owner cap first (409, the message the user can act on), then the total cap (503). `limit_from_env` falls back to the default for a missing or non-numeric value.
+- Why: one spelling per owner means the same browser can never end up as two owners; a typo in an env var must not take the API down.
+- To change later: `get_owner`, `limit_from_env`; tests in `backend/tests/test_ownership.py`.
+
+### D-30 · Phase 28 · Upgrade only when the column is missing
+- Context: the plan says to run `ADD COLUMN IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS` in `init_db`. On Postgres even a no-op `ALTER TABLE` takes a table lock, and `init_db` runs on every serverless cold start.
+- Options: run the statements on every start (as the plan says); inspect the columns first on both databases and return early when `owner_id` exists.
+- Choice: `upgrade_schema` in `backend/app/db.py` inspects first (both dialects). Only when `owner_id` is missing it runs the ALTER (with `IF NOT EXISTS` on Postgres, so two simultaneous cold starts are safe) and the index in one transaction. New databases get column and index from `create_all`.
+- Why: no lock on a normal cold start; the plan's guarantees (idempotent, safe in parallel) still hold.
+- To change later: `upgrade_schema`; tests `test_the_upgrade_*` and `test_an_old_database_*`.
+
+### D-31 · Phase 28 · Known limit of the row caps
+- Context: the caps are counted and then the row is inserted in separate statements.
+- Choice: left as is (no lock, no unique constraint). Two parallel creates at the cap can exceed it by one or two rows.
+- Why: the caps protect the free quota, not an exact count; a transaction-level lock would be hard to explain and is not needed for that.
+- To change later: wrap the check and the insert in one serializable transaction.
+
+### D-32 · Phase 29 · Client id details
+- Context: the plan describes `getClientId(storage)` but leaves a few details open.
+- Choice: `frontend/src/clientId.js` takes the storage and `crypto` as parameters (tests pass fakes). A stored value that is a valid v4 is returned in lower case and not rewritten. Any failure of `getItem`/`setItem`/`crypto` falls into one `catch` that keeps a single in-memory id for the page. `request()` always builds a headers object (`X-Client-Id`, plus `Content-Type` when there is a body); `checkHealth` is untouched and sends no id.
+- Why: one `try/catch` is easy to explain; the backend lower-cases the header anyway, so a stored upper-case id still maps to the same owner.
+- To change later: `getClientId`; tests in `clientId.test.js` and the "every /api call sends..." test in `api.test.js`.
+
+### D-33 · Phase 29 · Help line is plain English, no i18n key
+- Context: the plan says the help line is "translated the same way as the other UI strings". The Saved panel (title, form, empty state, buttons) is hard-coded English and has no i18n keys; only the calculator display and its status line go through `i18n.js`.
+- Choice: *Deviation:* the line "Saved calculations belong to this browser." is a plain string in `SavedCalculations.jsx` (class `side-note`, in `styles.css`), like its neighbours.
+- Why: a key only for this line would be the single translated string in a panel that has none.
+- To change later: move all Saved-panel strings to `i18n.js` in one step.
+
+### D-34 · Phase 30 · nginx headers live in one include file
+- Context: decision 7 warns that a `location` with its own `add_header` (here `/sw.js`) drops the server-level ones, and says "repeat them there or use an `include` file; log the choice".
+- Options: repeat the five lines (one is a 500-character CSP) inside `/sw.js`; one include file used twice.
+- Choice: new `frontend/nginx-security-headers.conf`, copied by the root `Dockerfile` to `/etc/nginx/security-headers.conf`, included at server level and inside `location = /sw.js`. Every header has `always`, so error pages (404, 502) carry them too. `frontend/vercel.json` gets the same five headers for `/(.*)` (its JSON was re-indented by the script that edited it; the old rewrites and the `/sw.js` Cache-Control entry are unchanged).
+- Why: the CSP is written once per host instead of twice; the Dockerfile needs one extra `COPY` line.
+- To change later: edit the include file and `vercel.json` together (the same set must stay in both).
+
+## R4.3 Needs human
+1. The Publish step ran at the end of this run (see `### Published` below). If it stopped on a red check or a missing `gh`, finish what it says.
+2. **Set `AI_SERVICE_TOKEN`** (finding F3; Vercel, owner only): the same random string in `oriko9-calc-api` first, then in `oriko9-calc-ai`, redeploy both (`docs/SECURITY.md` section 6).
+3. **Live check with the reviewing agent** (list in `docs/SECURITY.md` section 4): `/docs` 404 on both API hosts, the headers on the web app, a console free of CSP report-only messages **with PostHog loaded** (Compose has no PostHog key, so its two hosts in the CSP are untested), two browsers isolated, AI parse still works, PostHog events still arrive.
+4. Then a tiny follow-up branch switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and `frontend/nginx-security-headers.conf`.
+5. Rows saved before Run 4 are in the shared `public` bucket: the live site's browsers will not see them (they see only their own id). That is expected; they can be deleted in the Supabase dashboard if wanted.
+
+## R4.4 Action log
+
+### Phase 25
+- `git fetch origin`. Preconditions: `origin/autorun/redesign` is contained in `origin/main` (Run 3 merged); `docs/FIXES.md` on `origin/main` shows FIX-01 to FIX-04 as DONE (batch 1). Both met.
+- `git switch -c security/hardening origin/main` (at `629da17`, PR #47) carrying the uncommitted `AGENTS.md` / `CLAUDE.md` edits (autonomy rule "don't stop between tasks"); no conflicts, no stash needed.
+- Committed those docs plus this log skeleton as `docs: Run 4 plan (security hardening)`.
+
+### Phase 26
+- `backend/app/main.py`: `docs_enabled()` and a `docs: bool | None` parameter on `create_app` (decision 4, D-28); `docs_url`/`redoc_url`/`openapi_url` are `None` when off. The AI 503 detail is now exactly `AI assistant unavailable. Try again later.`; the real reason goes to `logger.warning` (decision 5). The 422 path is unchanged.
+- Tests: `test_main.py` +5 (docs on by default; off with `API_DOCS=off`; off with `VERCEL=1`; `API_DOCS=on` beats `VERCEL=1`; `docs=` argument beats env), `test_ai.py` +1 (fixed 503 text, no upstream status or message in the body). The existing `test_ai_down_gives_503` assertion (`"AI assistant unavailable" in detail`) passes unchanged.
+- `cd backend; uv run pytest -q` → 61 passed (was 55); `uv run ruff check .` clean; `uv run ruff format --check .` 12 files formatted.
+
+### Phase 27
+- `ai-service/app/main.py`: same `docs_enabled()` and `docs` parameter as the backend (D-28 applies, copied on purpose, no shared package).
+- `ai-service/app/schemas.py`: `a`, `b` use `Field(allow_inf_nan=False)`; `explanation` has `max_length=300`. A model answer that breaks them fails output validation, the agent retries once, then `UnexpectedModelBehavior` maps to the existing 422 "The model did not return a usable calculation." (no new code path).
+- Tests in `test_parse.py` +9: docs on by default / off with `API_DOCS=off` / off on `VERCEL` / `API_DOCS=on` wins; NaN, +inf, -inf and a 301-character explanation → 422 (not 500); exactly 300 characters → 200. The internal-token tests pass unchanged.
+- `cd ai-service; uv run pytest -q` → 45 passed (was 36); ruff check clean; ruff format check clean; `uv run python ../evals/run_evals.py` → 26/28 = 92.9% (same as before). `evals/results.md` was rewritten with only a new date and latencies, so it was reverted (not part of the change).
+
+### Phase 28
+- `backend/app/models.py`: `Calculation.owner_id` (`max_length=36`, indexed), only on the table; not in any request or response model.
+- `backend/app/db.py`: `upgrade_schema` called by `init_db` (D-30). `backend/app/main.py`: `get_owner` (D-29), `OwnerDep` on all five `/calculations` routes, `get_or_404(session, id, owner)`, `check_row_caps` (D-29, D-31). `/ai/parse` and `/health` unchanged.
+- `backend/README.md`: API table with the new 400/409/503 codes and a section on the optional header, caps, upgrade and `API_DOCS`.
+- New `backend/tests/test_ownership.py` (20 tests): isolation on list/get/patch/delete, owner can use own rows, no `owner_id` in responses, `owner_id` in a body is 422, public bucket both ways, `public` cannot be claimed, six invalid ids × five routes → 400, uppercase v4 = same owner, per-owner cap 409 and room after delete, total cap 503, broken cap value, update/delete not capped, upgrade of an old SQLite file, index and double `init_db`, new database.
+- CI smoke steps in `ci.yml` and `scripts/*.ps1` send no header (public bucket): read, no change needed.
+- `cd backend; uv run pytest -q` → 81 passed (was 61); `uv run ruff check .` clean; `uv run ruff format --check .` 13 files formatted.
+
+### Phase 29
+- New `frontend/src/clientId.js` (D-32): `getClientId`, `createClientId` (randomUUID, else a v4 built from `getRandomValues`), `isClientId`. `api.js` `request()` sends `X-Client-Id` on every call. `analytics.js` adds `mask_all_text`, `mask_all_element_attributes`, `disable_session_recording`, `persistence: "localStorage"`; autocapture and pageview stay on; the client id is never passed to PostHog. `SavedCalculations.jsx`: help line under the title (D-33), CSS `.side-note`; no accessible names changed.
+- Unit tests: new `clientId.test.js` (7: stable and valid, stored id kept, junk replaced, storage throws or missing, `getRandomValues` fallback incl. fixed bytes, `randomUUID` used, real crypto differs), `api.test.js` +2 (header on GET, GET-by-id, POST, PATCH, DELETE and AI parse; `checkHealth` sends none), `analytics.test.js` +1 (privacy options).
+- e2e: new `privacy.spec.js` (context A saves, fresh context B sees `No saved calculations yet.`, A keeps its row after reload; help line visible). No existing e2e seeds rows through the API, and every test gets a fresh context (new id, empty list), so no existing assertion changed.
+- `npm test` → 64 passed (was 54); `npm run build` ok; `npm run e2e` (desktop + mobile) → 49 passed, 13 skipped (desktop-only/mobile-only and `SCREENSHOTS`), was 45 passed, 13 skipped.
+
+### Phase 30
+- Files: `frontend/vercel.json`, `frontend/nginx.conf`, new `frontend/nginx-security-headers.conf`, `Dockerfile` (D-34). The CSP is `Content-Security-Policy-Report-Only` (decision 7); no HSTS in nginx.
+- `node -e "JSON.parse(...vercel.json...)"` → valid.
+- `docker compose up --build --wait` (all three healthy). `curl -sI http://127.0.0.1:8501/` and `/sw.js` show `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), ...`, `Content-Security-Policy-Report-Only: default-src 'self'; ...`; `/sw.js` still has `Cache-Control: no-cache`. `/api/health` (a HEAD request answers 405 as before) carries the headers too.
+- One-off Playwright script (kept outside the repo): open `http://127.0.0.1:8501`, type `7*6=` on the keyboard, save `8 + 5` in the Saved form, toggle X-ray, wait for fonts → **0 console messages, 0 Content-Security-Policy reports, 0 failed requests**; fonts loaded: Inter, JetBrains Mono; saved row `8 + 5 = 13`. PostHog was not loaded (no key in Compose), so its two hosts in the CSP can only be confirmed on the live site (Needs human).
+- `docker compose down -v` done.
+
+### Phase 31
+- New `docs/SECURITY.md` (what is protected, F1–F9 with status and commits, how each control works with file and function names, how to verify locally and live, limitations, owner actions, `## הסבר בעברית` with 13 bullets that start with a Hebrew word). `README.md`: "Security" section and the test counts (81 and 45). `AGENTS.md`: Status row and Open tasks, backend row, repo layout, 5.2 optional env vars, 5.3 order of setting the token, 5.4 PostHog wording corrected (F7), new gotchas (every `/api` call through `request()`, nginx `add_header` inheritance, `VERCEL` decides the docs switch, in-place upgrade in `init_db`). `CLAUDE.md`: Run 4 marked complete.
+- Full regression on the final tree: `cd backend; uv run pytest -q` → 81 passed, ruff check + format clean · `cd ai-service; uv run pytest -q` → 45 passed, ruff check + format clean, `uv run python ../evals/run_evals.py` → 26/28 = 92.9% (`evals/results.md` reverted: only date and latency changed) · `cd frontend; npm test` → 64 passed, `npm run build` ok, `npm run e2e` → 49 passed, 13 skipped.
+- Clean clone: `git clone --branch security/hardening` into a temp folder (working tree clean, at `785cc43`), `docker compose up --build --wait` (3 healthy, no keys), then the `ci.yml` smoke steps unchanged with no header → all passed ("SMOKE OK"). Two extra calls with different `X-Client-Id`: A creates a row and lists it; B lists `[]`; B's GET and DELETE on A's row → 404; A's GET of its own row → 200; no header on A's row → 404; header `nope` → 400 `Invalid X-Client-Id header.`; `/api/docs` locally → 200. With the AI service stopped: `/ai/parse` → 503 `{"detail":"AI assistant unavailable. Try again later."}` and CRUD still works. Then `docker compose down -v` and the temp clone removed.
+
+## R4.5 Final report
+
+Run 4 (phases 25–31) is complete on branch `security/hardening`; tag `security-ready`. Every local check is green.
+
+| Finding | Result |
+| --- | --- |
+| F1 No ownership | Fixed: `X-Client-Id` per browser; foreign rows are 404; no header = shared `public` bucket (phases 28, 29) |
+| F2 No row cap | Fixed: 100 per owner (409), 10,000 total (503) (phase 28) |
+| F3 AI service without token | Owner action: set `AI_SERVICE_TOKEN` in Vercel (Needs human 2) |
+| F4 Public `/docs` | Fixed: off on Vercel, on elsewhere, `API_DOCS` overrides (phases 26, 27) |
+| F5 No security headers | Fixed: 4 headers + CSP report-only, Vercel and nginx (phase 30); enforcing is a follow-up |
+| F6 503 echoed upstream error | Fixed: fixed text, reason in the server log (phase 26) |
+| F7 PostHog text capture | Fixed: masking, no recording, no cookie; docs wording corrected (phases 29, 31) |
+| F8 AI output limits | Fixed: 300 characters, finite numbers, violations are 422 (phase 27) |
+| F9 No paging | Fixed by the 100-per-browser cap (phase 28) |
+
+Test counts, before → after: backend 55 → 81, ai-service 36 → 45, frontend unit 54 → 64, e2e 45 → 49 passed (13 skipped both times), evals 26/28 → 26/28.
+
+Decisions: D-28 `API_DOCS` typo falls back to the `VERCEL` rule · D-29 strict plain-form v4 id, per-owner cap checked first, broken cap env falls back · D-30 upgrade runs only when `owner_id` is missing (no lock on a normal cold start) · D-31 caps are not atomic (one or two rows over under a race) · D-32 client id details (injected storage and crypto, one catch for every failure) · D-33 *Deviation:* the Saved panel help line is a plain English string (the panel has no i18n keys) · D-34 nginx headers in one include file with a `COPY` line in the root `Dockerfile`.
+
+Needs human: see R4.3.
+
+### Published
+- PR #48 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/48>, opened 2026-12-17 from `security/hardening` (tag `security-ready` pushed).
+- Local checks (all green): backend 81 passed · ai-service 45 passed, evals 26/28 · frontend unit 64 passed, build ok, e2e 49 passed (13 skipped) · ruff check and format clean · clean-clone Compose smoke test passed.
+- PR checks in the course org: **ran this time and all 7 passed** (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend unit tests and build, Browser e2e 1m13s, Docker Compose integration 44s), run <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50041648585>. The org's Actions billing seems to be fixed again; not confirmed by the lecturer.

@@ -122,7 +122,7 @@ npm run build
 npx playwright install chromium
 npm run e2e
 
-# Backend and AI service (55 and 36 tests; no real LLM is ever called)
+# Backend and AI service (81 and 45 tests; no real LLM is ever called)
 cd backend;    uv run pytest -q; uv run ruff check .; uv run ruff format --check .
 cd ai-service; uv run pytest -q; uv run ruff check .; uv run ruff format --check .
 
@@ -189,6 +189,15 @@ cd frontend; npm install; npm run dev                              # terminal 2,
 | Python 3.14 + uv, FastAPI, Pydantic, SQLModel, React/Vite | `pyproject.toml` files, `.python-version`, `frontend/package.json` |
 
 Counts at the time of writing: frontend 44 unit tests and 20 Playwright e2e tests (desktop + mobile), backend 55 tests, ai-service 36 tests.
+
+## Security
+
+Run 4 hardened the app after a review of the live site. Saved calculations now belong to one browser (a random id
+the browser keeps, sent as `X-Client-Id`; no login, and curl or Swagger without the header use a shared `public`
+bucket). There are row caps (100 per browser, 10,000 in total), the cloud API and AI hosts hide `/docs`, the AI
+service limits its output, the web app sends security headers (the CSP is report-only until checked live), and
+PostHog masks text and records no sessions. What is left on purpose (no accounts, no per-IP rate limit) and how to
+verify each control: [docs/SECURITY.md](docs/SECURITY.md) (it ends with a Hebrew summary for the oral defense).
 
 ## Live deployment (optional, free cloud)
 

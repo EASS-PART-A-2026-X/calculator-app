@@ -39,6 +39,18 @@ test("with a key: init uses the default EU host and track forwards the event", a
   ]);
 });
 
+test("PostHog is set up for privacy: masked text, no recording, no cookie", async () => {
+  let options;
+  const fake = { init: (key, given) => (options = given), capture: () => {} };
+  await initAnalytics("phc_test", "", async () => ({ default: fake }));
+  assert.equal(options.mask_all_text, true);
+  assert.equal(options.mask_all_element_attributes, true);
+  assert.equal(options.disable_session_recording, true);
+  assert.equal(options.persistence, "localStorage");
+  assert.equal(options.autocapture, true);
+  assert.equal(options.capture_pageview, true);
+});
+
 test("X-ray sees every event, even when PostHog has no key", () => {
   resetXray();
   track(EVENTS.aiParseFailed, { kind: "server" });

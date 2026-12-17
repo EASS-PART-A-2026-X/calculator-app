@@ -688,7 +688,7 @@ is not loaded; `MIRROR_TOKEN` expires after Feb 2027.
 
 ## PHASES
 
-### Phase 25 — Preconditions, branch, plan commit  ← NEXT
+### Phase 25 — Preconditions, branch, plan commit
 - `git fetch origin`. Run 3 must already be merged: `git branch -r --contains autorun/redesign` must list
   `origin/main`. (Don't use `git merge-base`: the local settings deny `git merge*` commands.)
   If it is not merged: mark 25 `BLOCKED (Run 3 PR not merged yet)` in a new Run 4 log section and stop.

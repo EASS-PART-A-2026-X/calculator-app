@@ -185,3 +185,42 @@ def test_data_survives_app_restart(database_url):
 
 def test_each_test_starts_with_an_empty_database(client):
     assert client.get("/calculations").json() == []
+
+
+# --- API docs switch (security: no public /docs on the cloud) ---
+
+DOC_PATHS = ["/docs", "/redoc", "/openapi.json"]
+
+
+def docs_statuses(database_url: str, **kwargs) -> list[int]:
+    with TestClient(create_app(database_url, **kwargs)) as test_client:
+        return [test_client.get(path).status_code for path in DOC_PATHS]
+
+
+def test_docs_are_on_by_default(database_url, monkeypatch):
+    monkeypatch.delenv("API_DOCS", raising=False)
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert docs_statuses(database_url) == [200, 200, 200]
+
+
+def test_docs_are_off_with_api_docs_off(database_url, monkeypatch):
+    monkeypatch.setenv("API_DOCS", "off")
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert docs_statuses(database_url) == [404, 404, 404]
+
+
+def test_docs_are_off_on_vercel(database_url, monkeypatch):
+    monkeypatch.delenv("API_DOCS", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    assert docs_statuses(database_url) == [404, 404, 404]
+
+
+def test_api_docs_on_wins_over_vercel(database_url, monkeypatch):
+    monkeypatch.setenv("API_DOCS", "on")
+    monkeypatch.setenv("VERCEL", "1")
+    assert docs_statuses(database_url) == [200, 200, 200]
+
+
+def test_docs_argument_beats_the_environment(database_url, monkeypatch):
+    monkeypatch.setenv("API_DOCS", "on")
+    assert docs_statuses(database_url, docs=False) == [404, 404, 404]
