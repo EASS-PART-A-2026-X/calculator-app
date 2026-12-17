@@ -769,7 +769,7 @@ Files: `frontend/vercel.json`, `frontend/nginx.conf`.
   - `docker compose down -v`.
 Verify: as above.
 
-### Phase 31 — Docs, regression, report  ← NEXT
+### Phase 31 — Docs, regression, report
 Files: new `docs/SECURITY.md`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/AUTORUN_LOG.md`.
 - `docs/SECURITY.md` (English, short):
   1. What we protect and from whom (saved rows, database and Vercel quotas, the AI service; random scripts,

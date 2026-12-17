@@ -393,7 +393,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | 28 | DONE |
 | 29 | DONE |
 | 30 | DONE |
-| 31 | TODO |
+| 31 | DONE |
 
 ## R4.2 Decision log
 
@@ -444,7 +444,11 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - To change later: edit the include file and `vercel.json` together (the same set must stay in both).
 
 ## R4.3 Needs human
-(filled at the end, see the plan's "Needs human after Run 4")
+1. The Publish step ran at the end of this run (see `### Published` below). If it stopped on a red check or a missing `gh`, finish what it says.
+2. **Set `AI_SERVICE_TOKEN`** (finding F3; Vercel, owner only): the same random string in `oriko9-calc-api` first, then in `oriko9-calc-ai`, redeploy both (`docs/SECURITY.md` section 6).
+3. **Live check with the reviewing agent** (list in `docs/SECURITY.md` section 4): `/docs` 404 on both API hosts, the headers on the web app, a console free of CSP report-only messages **with PostHog loaded** (Compose has no PostHog key, so its two hosts in the CSP are untested), two browsers isolated, AI parse still works, PostHog events still arrive.
+4. Then a tiny follow-up branch switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and `frontend/nginx-security-headers.conf`.
+5. Rows saved before Run 4 are in the shared `public` bucket: the live site's browsers will not see them (they see only their own id). That is expected; they can be deleted in the Supabase dashboard if wanted.
 
 ## R4.4 Action log
 
@@ -456,7 +460,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 ### Phase 26
 - `backend/app/main.py`: `docs_enabled()` and a `docs: bool | None` parameter on `create_app` (decision 4, D-28); `docs_url`/`redoc_url`/`openapi_url` are `None` when off. The AI 503 detail is now exactly `AI assistant unavailable. Try again later.`; the real reason goes to `logger.warning` (decision 5). The 422 path is unchanged.
 - Tests: `test_main.py` +5 (docs on by default; off with `API_DOCS=off`; off with `VERCEL=1`; `API_DOCS=on` beats `VERCEL=1`; `docs=` argument beats env), `test_ai.py` +1 (fixed 503 text, no upstream status or message in the body). The existing `test_ai_down_gives_503` assertion (`"AI assistant unavailable" in detail`) passes unchanged.
-- `cd backend; uv run pytest -q` → 61 passed (was 52); `uv run ruff check .` clean; `uv run ruff format --check .` 12 files formatted.
+- `cd backend; uv run pytest -q` → 61 passed (was 55); `uv run ruff check .` clean; `uv run ruff format --check .` 12 files formatted.
 
 ### Phase 27
 - `ai-service/app/main.py`: same `docs_enabled()` and `docs` parameter as the backend (D-28 applies, copied on purpose, no shared package).
@@ -485,5 +489,29 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - One-off Playwright script (kept outside the repo): open `http://127.0.0.1:8501`, type `7*6=` on the keyboard, save `8 + 5` in the Saved form, toggle X-ray, wait for fonts → **0 console messages, 0 Content-Security-Policy reports, 0 failed requests**; fonts loaded: Inter, JetBrains Mono; saved row `8 + 5 = 13`. PostHog was not loaded (no key in Compose), so its two hosts in the CSP can only be confirmed on the live site (Needs human).
 - `docker compose down -v` done.
 
+### Phase 31
+- New `docs/SECURITY.md` (what is protected, F1–F9 with status and commits, how each control works with file and function names, how to verify locally and live, limitations, owner actions, `## הסבר בעברית` with 13 bullets that start with a Hebrew word). `README.md`: "Security" section and the test counts (81 and 45). `AGENTS.md`: Status row and Open tasks, backend row, repo layout, 5.2 optional env vars, 5.3 order of setting the token, 5.4 PostHog wording corrected (F7), new gotchas (every `/api` call through `request()`, nginx `add_header` inheritance, `VERCEL` decides the docs switch, in-place upgrade in `init_db`). `CLAUDE.md`: Run 4 marked complete.
+- Full regression on the final tree: `cd backend; uv run pytest -q` → 81 passed, ruff check + format clean · `cd ai-service; uv run pytest -q` → 45 passed, ruff check + format clean, `uv run python ../evals/run_evals.py` → 26/28 = 92.9% (`evals/results.md` reverted: only date and latency changed) · `cd frontend; npm test` → 64 passed, `npm run build` ok, `npm run e2e` → 49 passed, 13 skipped.
+- Clean clone: `git clone --branch security/hardening` into a temp folder (working tree clean, at `785cc43`), `docker compose up --build --wait` (3 healthy, no keys), then the `ci.yml` smoke steps unchanged with no header → all passed ("SMOKE OK"). Two extra calls with different `X-Client-Id`: A creates a row and lists it; B lists `[]`; B's GET and DELETE on A's row → 404; A's GET of its own row → 200; no header on A's row → 404; header `nope` → 400 `Invalid X-Client-Id header.`; `/api/docs` locally → 200. With the AI service stopped: `/ai/parse` → 503 `{"detail":"AI assistant unavailable. Try again later."}` and CRUD still works. Then `docker compose down -v` and the temp clone removed.
+
 ## R4.5 Final report
-(filled in Phase 31)
+
+Run 4 (phases 25–31) is complete on branch `security/hardening`; tag `security-ready`. Every local check is green.
+
+| Finding | Result |
+| --- | --- |
+| F1 No ownership | Fixed: `X-Client-Id` per browser; foreign rows are 404; no header = shared `public` bucket (phases 28, 29) |
+| F2 No row cap | Fixed: 100 per owner (409), 10,000 total (503) (phase 28) |
+| F3 AI service without token | Owner action: set `AI_SERVICE_TOKEN` in Vercel (Needs human 2) |
+| F4 Public `/docs` | Fixed: off on Vercel, on elsewhere, `API_DOCS` overrides (phases 26, 27) |
+| F5 No security headers | Fixed: 4 headers + CSP report-only, Vercel and nginx (phase 30); enforcing is a follow-up |
+| F6 503 echoed upstream error | Fixed: fixed text, reason in the server log (phase 26) |
+| F7 PostHog text capture | Fixed: masking, no recording, no cookie; docs wording corrected (phases 29, 31) |
+| F8 AI output limits | Fixed: 300 characters, finite numbers, violations are 422 (phase 27) |
+| F9 No paging | Fixed by the 100-per-browser cap (phase 28) |
+
+Test counts, before → after: backend 55 → 81, ai-service 36 → 45, frontend unit 54 → 64, e2e 45 → 49 passed (13 skipped both times), evals 26/28 → 26/28.
+
+Decisions: D-28 `API_DOCS` typo falls back to the `VERCEL` rule · D-29 strict plain-form v4 id, per-owner cap checked first, broken cap env falls back · D-30 upgrade runs only when `owner_id` is missing (no lock on a normal cold start) · D-31 caps are not atomic (one or two rows over under a race) · D-32 client id details (injected storage and crypto, one catch for every failure) · D-33 *Deviation:* the Saved panel help line is a plain English string (the panel has no i18n keys) · D-34 nginx headers in one include file with a `COPY` line in the root `Dockerfile`.
+
+Needs human: see R4.3.
