@@ -520,3 +520,8 @@ Needs human: see R4.3.
 - PR #48 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/48>, opened 2026-12-17 from `security/hardening` (tag `security-ready` pushed).
 - Local checks (all green): backend 81 passed · ai-service 45 passed, evals 26/28 · frontend unit 64 passed, build ok, e2e 49 passed (13 skipped) · ruff check and format clean · clean-clone Compose smoke test passed.
 - PR checks in the course org: **ran this time and all 7 passed** (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend unit tests and build, Browser e2e 1m13s, Docker Compose integration 44s), run <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50041648585>. The org's Actions billing seems to be fixed again; not confirmed by the lecturer.
+
+### Published (follow-up: F3 fixed, docs only)
+- PR #49 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/49>, 2026-12-17, branch `docs/f3-token-set`. Changes only `docs/SECURITY.md`, `AGENTS.md` and this log; no code, so there are no local test counts to report (the Run 4 counts above are unchanged).
+- The facts about `AI_SERVICE_TOKEN` (set in both Vercel projects, direct `/parse` 401, Ask the bot works) come from the owner; they were not re-checked against the live hosts by the agent.
+- PR checks: see the PR; docs-only changes are skipped by CI (FIX-09).
