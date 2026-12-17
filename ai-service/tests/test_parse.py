@@ -162,3 +162,59 @@ def test_parse_requires_the_token_when_enabled(client, monkeypatch):
 def test_health_stays_open_when_token_is_enabled(client, monkeypatch):
     monkeypatch.setenv("AI_SERVICE_TOKEN", "s3cret")
     assert client.get("/health").status_code == 200
+
+
+# --- security: API docs switch and output limits ---
+
+DOC_PATHS = ["/docs", "/redoc", "/openapi.json"]
+
+
+def docs_statuses(**kwargs) -> list[int]:
+    client = TestClient(create_app(**kwargs))
+    return [client.get(path).status_code for path in DOC_PATHS]
+
+
+def test_docs_are_on_by_default(monkeypatch):
+    monkeypatch.delenv("API_DOCS", raising=False)
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert docs_statuses() == [200, 200, 200]
+
+
+def test_docs_are_off_with_api_docs_off(monkeypatch):
+    monkeypatch.setenv("API_DOCS", "off")
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert docs_statuses() == [404, 404, 404]
+
+
+def test_docs_are_off_on_vercel(monkeypatch):
+    monkeypatch.delenv("API_DOCS", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    assert docs_statuses() == [404, 404, 404]
+
+
+def test_api_docs_on_wins_over_vercel(monkeypatch):
+    monkeypatch.setenv("API_DOCS", "on")
+    monkeypatch.setenv("VERCEL", "1")
+    assert docs_statuses() == [200, 200, 200]
+
+
+@pytest.mark.parametrize(
+    "bad_output",
+    [
+        {"operation": "add", "a": float("nan"), "b": 2, "explanation": "x"},
+        {"operation": "add", "a": 1, "b": float("inf"), "explanation": "x"},
+        {"operation": "add", "a": float("-inf"), "b": 2, "explanation": "x"},
+        {"operation": "add", "a": 1, "b": 2, "explanation": "x" * 301},
+    ],
+)
+def test_out_of_limit_model_output_is_422_not_500(bad_output):
+    agent = Agent(TestModel(custom_output_args=bad_output), output_type=ParsedCalculation)
+    response = parse(TestClient(create_app(agent=agent)), "anything")
+    assert response.status_code == 422
+    assert response.json()["detail"] == "The model did not return a usable calculation."
+
+
+def test_explanation_of_exactly_300_characters_is_accepted():
+    output = {"operation": "add", "a": 1, "b": 2, "explanation": "x" * 300}
+    agent = Agent(TestModel(custom_output_args=output), output_type=ParsedCalculation)
+    assert parse(TestClient(create_app(agent=agent)), "anything").status_code == 200

@@ -13,9 +13,25 @@ from app.offline import Unparseable
 from app.schemas import ParsedCalculation, ParseRequest
 
 
-def create_app(agent: Agent | None = None, timeout_seconds: float | None = None) -> FastAPI:
-    """Tests pass their own agent (TestModel / FunctionModel) and timeout."""
-    app = FastAPI(title="CALCULATO AI service", version="1.0.0")
+def docs_enabled() -> bool:
+    """API_DOCS=on|off decides. Unset: off on Vercel (it sets VERCEL), on everywhere else (local, Compose, CI)."""
+    setting = os.environ.get("API_DOCS", "").strip().lower()
+    if setting in ("on", "off"):
+        return setting == "on"
+    return not os.environ.get("VERCEL")
+
+
+def create_app(agent: Agent | None = None, timeout_seconds: float | None = None, docs: bool | None = None) -> FastAPI:
+    """Tests pass their own agent (TestModel / FunctionModel), timeout and docs switch."""
+    # Security: the public cloud service has no /docs, /redoc or /openapi.json.
+    show_docs = docs_enabled() if docs is None else docs
+    app = FastAPI(
+        title="CALCULATO AI service",
+        version="1.0.0",
+        docs_url="/docs" if show_docs else None,
+        redoc_url="/redoc" if show_docs else None,
+        openapi_url="/openapi.json" if show_docs else None,
+    )
     the_agent = agent or build_agent()
     timeout = timeout_seconds or float(os.environ.get("AI_MODEL_TIMEOUT_SECONDS", "20"))
 

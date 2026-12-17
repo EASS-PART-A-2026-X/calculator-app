@@ -709,14 +709,14 @@ Files: `backend/app/main.py` (a small helper for the switch), `backend/tests/`.
   not contain the upstream message; the existing `test_ai.py` assertion still passes.
 Verify: in `backend/`: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`.
 
-### Phase 27 — AI service: docs switch and output limits  ← NEXT
+### Phase 27 — AI service: docs switch and output limits
 Files: `ai-service/app/main.py`, `ai-service/app/schemas.py`, `ai-service/tests/test_parse.py`.
 - Decision 4 (same three cases) and decision 6.
 - Tests: a `FunctionModel` that returns NaN, inf, or a 301-character explanation ends in 422, not 500; the internal
   token tests still pass unchanged.
 Verify: `uv run pytest -q`, ruff check + format, and `uv run python ../evals/run_evals.py` (the score must not drop).
 
-### Phase 28 — Backend: per-browser ownership and row caps
+### Phase 28 — Backend: per-browser ownership and row caps  ← NEXT
 Files: `backend/app/models.py`, `backend/app/db.py`, `backend/app/main.py`, new `backend/tests/test_ownership.py`,
 `backend/README.md` (API section: the optional header, 400/404/409/503).
 - Model: `owner_id: str = Field(max_length=36, index=True)` on `Calculation` only. Not in `CalculationCreate`,

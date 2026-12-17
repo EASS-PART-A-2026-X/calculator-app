@@ -389,7 +389,7 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 | --- | --- |
 | 25 | DONE |
 | 26 | DONE |
-| 27 | TODO |
+| 27 | DONE |
 | 28 | TODO |
 | 29 | TODO |
 | 30 | TODO |
@@ -418,6 +418,12 @@ Branch `autorun/deploy` (from `autorun/ex2-ex3`). Phases 12–16.
 - `backend/app/main.py`: `docs_enabled()` and a `docs: bool | None` parameter on `create_app` (decision 4, D-28); `docs_url`/`redoc_url`/`openapi_url` are `None` when off. The AI 503 detail is now exactly `AI assistant unavailable. Try again later.`; the real reason goes to `logger.warning` (decision 5). The 422 path is unchanged.
 - Tests: `test_main.py` +5 (docs on by default; off with `API_DOCS=off`; off with `VERCEL=1`; `API_DOCS=on` beats `VERCEL=1`; `docs=` argument beats env), `test_ai.py` +1 (fixed 503 text, no upstream status or message in the body). The existing `test_ai_down_gives_503` assertion (`"AI assistant unavailable" in detail`) passes unchanged.
 - `cd backend; uv run pytest -q` → 61 passed (was 52); `uv run ruff check .` clean; `uv run ruff format --check .` 12 files formatted.
+
+### Phase 27
+- `ai-service/app/main.py`: same `docs_enabled()` and `docs` parameter as the backend (D-28 applies, copied on purpose, no shared package).
+- `ai-service/app/schemas.py`: `a`, `b` use `Field(allow_inf_nan=False)`; `explanation` has `max_length=300`. A model answer that breaks them fails output validation, the agent retries once, then `UnexpectedModelBehavior` maps to the existing 422 "The model did not return a usable calculation." (no new code path).
+- Tests in `test_parse.py` +9: docs on by default / off with `API_DOCS=off` / off on `VERCEL` / `API_DOCS=on` wins; NaN, +inf, -inf and a 301-character explanation → 422 (not 500); exactly 300 characters → 200. The internal-token tests pass unchanged.
+- `cd ai-service; uv run pytest -q` → 45 passed (was 36); ruff check clean; ruff format check clean; `uv run python ../evals/run_evals.py` → 26/28 = 92.9% (same as before). `evals/results.md` was rewritten with only a new date and latencies, so it was reverted (not part of the change).
 
 ## R4.5 Final report
 (filled in Phase 31)

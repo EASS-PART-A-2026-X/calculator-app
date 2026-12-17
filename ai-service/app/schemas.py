@@ -14,7 +14,8 @@ class ParseRequest(BaseModel):
 class ParsedCalculation(BaseModel):
     """The structured answer the agent must produce (and the body returned by POST /parse)."""
 
+    # Security: a model answer outside these limits is a model failure (422), never a 500 or a huge reply.
     operation: Operation
-    a: float
-    b: float
-    explanation: str
+    a: float = Field(allow_inf_nan=False)
+    b: float = Field(allow_inf_nan=False)
+    explanation: str = Field(max_length=300)
