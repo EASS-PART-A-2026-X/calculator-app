@@ -28,12 +28,13 @@ so keep code simple and small. Prefer clarity over cleverness.
 
 ### Open tasks
 0. **Fixes batch 3 (FIX-09) is done.** FIX-06 is BLOCKED (cannot reproduce), FIX-05 is parked (owner decides).
-0b. **Run 4 (security hardening) is done** (see the status table). Owner and reviewer follow-ups: set
-   `AI_SERVICE_TOKEN` (5.3, finding F3); the live check listed in `docs/SECURITY.md` section 4; then a tiny branch
+0b. **Run 4 (security hardening) is done** (see the status table). `AI_SERVICE_TOKEN` is set in
+   both Vercel projects (2026-12-17, finding F3 fixed). Follow-ups: the rest of the live check in `docs/SECURITY.md`
+   section 4 (docs 404, headers, console with PostHog, two browsers); then a tiny branch
    switches `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `frontend/vercel.json` and
    `frontend/nginx-security-headers.conf`.
 0c. **Course org Actions billing:** only the lecturer (org owner) can fix it; the owner tells him (section 7).
-1. Optional: set `AI_SERVICE_TOKEN` in Vercel (see 5.3), so only the backend can call the AI service.
+1. Done: `AI_SERVICE_TOKEN` is set in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.
 4. Submit EX3 in Discord `#submit-ex3`.
@@ -116,17 +117,18 @@ cd frontend;   npm install; npm test; npm run build; npm run e2e
 | Project | Root dir | Env vars (names only, values live in Vercel) |
 | --- | --- | --- |
 | `oriko9-calc-web` | `frontend` | `VITE_POSTHOG_KEY` (type **Config**, PostHog project token `phc_...`) |
-| `oriko9-calc-api` | `backend` | `DATABASE_URL` (Supabase transaction pooler URI, secret), `AI_SERVICE_URL=https://oriko9-calc-ai.vercel.app`; optional `API_DOCS`, `MAX_ROWS_PER_OWNER`, `MAX_ROWS_TOTAL` |
-| `oriko9-calc-ai` | `ai-service` | none yet (optional `AI_SERVICE_TOKEN`, `GROQ_API_KEY`) |
+| `oriko9-calc-api` | `backend` | `DATABASE_URL` (Supabase transaction pooler URI, secret), `AI_SERVICE_URL=https://oriko9-calc-ai.vercel.app`, `AI_SERVICE_TOKEN` (secret); optional `API_DOCS`, `MAX_ROWS_PER_OWNER`, `MAX_ROWS_TOTAL` |
+| `oriko9-calc-ai` | `ai-service` | `AI_SERVICE_TOKEN` (same value as in `oriko9-calc-api`, secret); optional `GROQ_API_KEY` |
 
 The backend URL appears in exactly one place: `frontend/vercel.json` (rewrite destination).
 
-### 5.3 The internal token (`AI_SERVICE_TOKEN`) — not set yet
+### 5.3 The internal token (`AI_SERVICE_TOKEN`) — set on 2026-12-17
 In the cloud the AI service has a public URL. If the same random string is set as `AI_SERVICE_TOKEN`
 in **both** `oriko9-calc-api` and `oriko9-calc-ai`, the backend sends it in the `X-Internal-Token` header
 and the AI service rejects any `/parse` call without it (401). Unset = no check (local and Compose).
-Set it in `oriko9-calc-api` first, then in `oriko9-calc-ai` (only one of them = the AI calls fail), and redeploy both.
-After changing env vars, redeploy both projects.
+It is set in both projects: the owner reports that a direct `/parse` answers 401 and Ask the bot works through the backend.
+To rotate it, change it in `oriko9-calc-api` first, then in `oriko9-calc-ai` (only one of them = the AI calls fail),
+and redeploy both. After changing env vars, redeploy both projects.
 
 ### 5.4 Other services
 - **Supabase**: project in Frankfurt. Free plan pauses after 7 idle days; resume from the dashboard.
