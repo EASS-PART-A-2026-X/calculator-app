@@ -98,3 +98,28 @@ test("FIX-08: the calculator card keeps its height whatever is typed", async ({ 
   await expect(output).toHaveAttribute("data-size", "small");
   expect(Math.abs((await cardHeight()) - empty)).toBeLessThanOrEqual(1);
 });
+
+for (const { width, height } of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
+  test(`FIX-05: the Status card is visible without scrolling on a short screen (${width}x${height})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+    for (const sum of ["12+3", "22+3", "32+3", "42+3", "52+3"]) {
+      await page.keyboard.type(sum); // a full history (5 rows) makes the sidebar its tallest
+      await page.keyboard.press("Enter");
+    }
+    await expect(page.locator(".history-list li")).toHaveCount(5);
+    const status = page.getByRole("region", { name: "Service status" });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(height); // the page still scrolls
+    await expect(status).toBeInViewport({ ratio: 1 }); // at the top of the page
+
+    await page.mouse.wheel(0, 200); // halfway down
+    await expect(status).toBeInViewport({ ratio: 1 });
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); // at the bottom
+    await expect(status).toBeInViewport({ ratio: 1 });
+    // At the bottom it sits in its own place, below the Saved section, covering nothing
+    const savedBottom = await page.locator("#saved").evaluate((el) => el.getBoundingClientRect().bottom);
+    expect((await status.boundingBox()).y).toBeGreaterThanOrEqual(savedBottom);
+  });
+}
