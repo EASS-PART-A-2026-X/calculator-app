@@ -407,7 +407,20 @@ a new queue item if it comes back.
 | FIX-10 | CSP enforced | 0 (one-off run, 0 violations) | `Content-Security-Policy-Report-Only` → `Content-Security-Policy` |
 
 ### Needs human
-- Publish: this batch was committed where there are no GitHub credentials, so it is not pushed. Run the Publish step
-  (AGENTS.md 6b) from the owner's machine: push `fix/batch-4-csp-status-card`, PR, merge, mirror, CI evidence.
+- ~~Publish~~ **DONE 2026-12-20** from the owner's machine (Claude Code), see `### Published` below.
 - After the deploy: the live site must send `Content-Security-Policy`, and the console must stay clean with PostHog
   loaded (the reviewing agent re-checks).
+
+### Published
+- PR #50 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/50>, 2026-12-20, branch `fix/batch-4-csp-status-card`
+  (commits `800589c`, `01b3d84`, `a2c7ec9` on base `a4abc53`), published by Claude Code on the owner's Windows machine.
+- Local checks re-run there before the push (all green, same counts as above): `npm test` 64 pass / 0 fail ·
+  `npm run build` ok · `npm run e2e` 51 passed, 15 skipped.
+- The gap noted in FIX-10 (nginx not checked with Compose) is closed: `docker compose up --build --wait` (3 healthy);
+  `curl -sI` on `/` and `/sw.js` shows `Content-Security-Policy: default-src 'self'; ...` (enforced) and `/sw.js` keeps
+  `Cache-Control: no-cache`. One-off Playwright run against http://127.0.0.1:8501 (type `7*6=`, save 8 + 5, open Ask
+  the bot, X-ray on): 0 `securitypolicyviolation` events, 0 console messages, 0 failed requests, fonts Inter and
+  JetBrains Mono loaded. Then `docker compose down -v`.
+- PR checks in the course org: all 7 passed (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend
+  unit tests and build, Browser e2e 1m6s, Docker Compose integration 49s), run
+  <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50667472460>.
