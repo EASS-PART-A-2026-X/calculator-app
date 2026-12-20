@@ -132,11 +132,14 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Acceptance:** e2e at 1280×720: the two panels' heights differ by ≤ 2px; at 390×844 nothing changes.
 - **Files (likely):** `frontend/src/styles.css`.
 
-### FIX-05 · Status card below the fold on short screens · PARKED (waits for owner)
+### FIX-05 · Status card below the fold on short screens · DONE (batch 4, 800589c)
 - **Seen:** 2026-12-14. At heights of 720–768px the sidebar (history + saved form + saved list + status) is 840px
   tall, so the Status card needs a scroll. At 1920×889 everything fits.
 - **Options for the owner:** leave it; or make the history list scroll inside a fixed height; or collapse the Saved
   form. Don't start until the owner picks one.
+- **Owner's choice (2026-12-17):** keep the Status card always visible. Measured on `main`: with 5 history rows the
+  sidebar is 1078px tall, so the card was below the fold at every height up to 1080. Done as a sticky card (FD-11);
+  the history is already capped at 5 rows, so a scrolling history list would not have helped.
 
 ### FIX-06 · Flaky e2e: "rail and sidebar reach the bottom" · BLOCKED (cannot reproduce: 120 runs, batch 2)
 - **Seen:** batch 1 (2026-12-14). `frontend/e2e/responsive.spec.js` "rail and sidebar reach the bottom..." failed once
@@ -178,6 +181,20 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
 - **Acceptance:** both workflow files parse as YAML (e.g. `uvx --with pyyaml python -c "import yaml; [yaml.safe_load(open(f)) for f in ('.github/workflows/ci.yml', '.github/workflows/mirror.yml')]"`);
   after the merge, the CI run in `oriko9/calculator-app` is green (Publish step 7) and no `mirror` run appears there.
 - **Files (likely):** `.github/workflows/ci.yml`, `.github/workflows/mirror.yml`.
+
+### FIX-10 · Enforce the Content-Security-Policy · DONE (batch 4, 01b3d84)
+- **Seen:** Run 4 left the CSP as `Content-Security-Policy-Report-Only` until a live check with PostHog loaded
+  (`docs/SECURITY.md` section 5).
+- **Live check (2026-12-17, reviewing agent, built-in browser on the live site):** saved a calculation, asked the bot,
+  turned X-ray on. Console: no CSP report-only messages. Every resource came from `'self'`, `fonts.googleapis.com`,
+  `eu-assets.i.posthog.com` or `eu.i.posthog.com` (all allowed); PostHog `config`, scripts and `/i/v0/e/` events
+  answered 200; fonts Inter and JetBrains Mono loaded.
+- **Expected:** the same policy, enforced: header `Content-Security-Policy` in `frontend/vercel.json` and
+  `frontend/nginx-security-headers.conf`. No change to the policy itself.
+- **Acceptance:** `vercel.json` parses; a one-off Playwright run with the enforced header on every response
+  (save, Ask, X-ray) reports zero `securitypolicyviolation` events; after the merge the live site sends
+  `Content-Security-Policy` and the console stays clean with PostHog loaded.
+- **Files:** `frontend/vercel.json`, `frontend/nginx-security-headers.conf`.
 
 ---
 

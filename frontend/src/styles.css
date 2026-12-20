@@ -111,6 +111,12 @@ button:disabled { cursor: not-allowed; }
 .history-list li span { flex: 1 1 0; min-width: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-list strong { color: var(--accent-text); font-weight: 500; overflow-wrap: anywhere; text-align: right; }
 .status-card { margin-top: auto; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
+/* FIX-05: on a wide screen the Status card sticks to the bottom of the window while the page scrolls, so it is
+   always visible. Its box is the sidebar (which runs the full page height), so at the very bottom it sits in its
+   own place again. Not on narrow screens: there the sidebar is below the main area and the phone rail is fixed at the bottom. */
+@media (min-width: 1024px) {
+  .status-card { position: sticky; bottom: var(--space-4); z-index: 1; background: var(--surface); box-shadow: 0 -12px 16px var(--surface); }
+}
 .status-card ul { display: grid; gap: 6px; padding: 0; margin: var(--space-2) 0 0; list-style: none; font-size: .82rem; }
 .status-row { display: flex; align-items: center; gap: var(--space-2); }
 .status-word { margin-left: auto; color: var(--muted); font-size: .72rem; }

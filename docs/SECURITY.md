@@ -21,9 +21,9 @@ Not in scope: targeted attacks, accounts and passwords (there are none), a payme
 | --- | --- | --- |
 | F1 | No ownership: anyone could list, edit and delete every saved calculation | **Fixed** in phases 28 (`99d2abf`) and 29 (`8b2b8d5`): per-browser `X-Client-Id`; another owner's row is a 404 |
 | F2 | No cap on rows | **Fixed** in phase 28: 100 rows per owner (409), 10,000 in total (503) |
-| F3 | The cloud AI service answers `/parse` without the internal token | **Fixed** on 2026-12-17: the owner set `AI_SERVICE_TOKEN` in both Vercel projects (the code already supported it). Direct `/parse` answers 401; Ask the bot works through the backend (reported by the owner) |
+| F3 | The cloud AI service answers `/parse` without the internal token | **Fixed** on 2026-12-17: the owner set `AI_SERVICE_TOKEN` in both Vercel projects (the code already supported it). Direct `/parse` answers 401; Ask the bot works through the backend (reported by the owner, re-checked live by the reviewing agent the same day) |
 | F4 | `/docs`, `/redoc`, `/openapi.json` public on both cloud services | **Fixed** in phases 26 (`82311c1`) and 27 (`3507867`): off on Vercel, on locally |
-| F5 | No security headers on the web app | **Fixed** in phase 30 (`8d061d2`). The CSP is report-only until the live check |
+| F5 | No security headers on the web app | **Fixed** in phase 30 (`8d061d2`); the CSP is enforced since FIX-10 (`01b3d84`, 2026-12-17) after a clean live check with PostHog loaded |
 | F6 | The backend's 503 echoed the upstream error | **Fixed** in phase 26: fixed text, the reason goes to the server log |
 | F7 | PostHog autocapture sent the text of clicked elements; the docs said "no typed text" | **Fixed** in phase 29 (masking on) and the wording corrected in `AGENTS.md` 5.4 |
 | F8 | AI output: unbounded `explanation`, `a`/`b` may be NaN or infinite | **Fixed** in phase 27: 300 characters, finite numbers; a violation is a 422, never a 500 |
@@ -54,7 +54,7 @@ issues; PostHog session recording was never loaded; `MIRROR_TOKEN` expires after
   projects, `/parse` answers 401 without the `X-Internal-Token` header.
 - **Security headers** (`frontend/vercel.json` for the cloud, `frontend/nginx.conf` plus
   `frontend/nginx-security-headers.conf` for Docker): `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`,
-  `Permissions-Policy`, and `Content-Security-Policy-Report-Only`.
+  `Permissions-Policy`, and `Content-Security-Policy` (enforced; a new outside host must be added in both files).
 - **PostHog privacy** (`frontend/src/analytics.js`): `mask_all_text`, `mask_all_element_attributes`, no session
   recording, `persistence: "localStorage"` (no cookie). The client id is never sent to PostHog.
 
@@ -77,7 +77,7 @@ Live (after the merge and the mirror):
 
 1. `https://oriko9-calc-api.vercel.app/docs` and `https://oriko9-calc-ai.vercel.app/docs` answer 404.
 2. `curl -I https://oriko9-calc-web.vercel.app/` shows the headers; the browser console shows no
-   "Content-Security-Policy-Report-Only" messages with PostHog loaded.
+   Content-Security-Policy errors with PostHog loaded (checked 2026-12-17 in report-only mode, then enforced in FIX-10).
 3. Two different browsers (or one normal window and one private window) do not see each other's saved rows.
 4. `POST /parse` on the AI host without the token answers 401; the web app's Ask still works (checked by the owner on 2026-12-17, after `AI_SERVICE_TOKEN` was set).
 
@@ -88,7 +88,6 @@ Live (after the merge and the mirror):
 - **No per-IP rate limiting.** Serverless instances share no memory, so a counter would need Vercel Firewall or Redis.
   The row caps limit the damage, not the request rate.
 - **The caps are not atomic.** Two creates at the very same moment can pass the check together (one or two rows over).
-- **The CSP is report-only** until it is confirmed on the live site; then a small follow-up switches it to enforcing.
 - **No consent banner** for PostHog. It stores its anonymous id in `localStorage`, masks text, and sends no personal data.
 
 ## 6. Owner actions in the cloud
@@ -112,7 +111,7 @@ Live (after the merge and the mirror):
 - הודעת השגיאה 503 של ה-AI קבועה ולא חושפת פרטים פנימיים; הסיבה האמיתית נרשמת רק ביומן השרת.
 - שירות ה-AI מגביל את הפלט שלו: הסבר עד 300 תווים ומספרים סופיים בלבד, וכל חריגה מסתיימת ב-422 ולא בשגיאת שרת.
 - לאתר נוספו כותרות אבטחה: nosniff, מניעת הטמעה בתוך מסגרת (X-Frame-Options), ומדיניות הרשאות שחוסמת מצלמה ומיקרופון.
-- מדיניות התוכן (CSP) כרגע במצב דיווח בלבד, כי אפשר לוודא ש-PostHog עובד איתה רק באתר החי.
+- מדיניות התוכן (CSP) נאכפת מ-17.12.2026: הדפדפן טוען סקריפטים, גופנים וחיבורים רק מהאתר עצמו, מ-Google Fonts ומ-PostHog. לפני האכיפה היא רצה במצב דיווח, ובבדיקה באתר החי לא הופיעה אף הפרה.
 - בכלי PostHog הופעלה הסתרת טקסט, בלי הקלטת מסך ובלי עוגייה, כדי שטקסט שהמשתמש לוחץ עליו לא יישלח החוצה.
 - מה שלא נעשה בכוונה: אין חשבונות משתמשים, ואין הגבלת קצב לפי כתובת IP, כי בשרתים ללא מצב אין זיכרון משותף.
 - טוקן פנימי: ב-17.12.2026 הוגדר AI_SERVICE_TOKEN בשני פרויקטי Vercel, ולכן קריאה ישירה ל-/parse בלי הטוקן מחזירה 401, ואילו הבוט עובד דרך ה-backend.

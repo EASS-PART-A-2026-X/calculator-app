@@ -338,3 +338,89 @@ a new queue item if it comes back.
 - PR checks: failed after ~3 s, the known org billing failure (AGENTS.md section 7), not the code. First sign of
   FIX-09 working: pushing the branch started no CI run of its own, only the `pull_request` run (before: two runs).
 - Merged on the local checks above (after the merge, in a PR comment: merge sha, mirror line, CI on the mirror).
+
+---
+
+## Batch 4 — Status card and enforced CSP
+- Date: 2026-12-17 · Branch: fix/batch-4-csp-status-card · Base: origin/main a4abc53
+- Done by the reviewing agent (Claude in the claude.ai app, working in a Linux copy of the repo), at the owner's
+  request to finish FIX-05 and the CSP follow-up end to end.
+
+### Status
+| Item | Status | Commit |
+| --- | --- | --- |
+| FIX-05 | DONE | 800589c |
+| FIX-10 | DONE | 01b3d84 |
+
+### Decisions
+### FD-11 · FIX-05 · A sticky Status card, wide screens only
+- Context: the owner asked for the Status card to be visible on short screens. Measured on `main` (5 history rows,
+  empty Saved list): the sidebar is 1078px tall at 1280×720, 1366×768 and 1440×900, so the card started at y=939,
+  below the fold up to a 1080px-tall window. The history is capped at 5 rows (`HISTORY_LIMIT`).
+- Options: (a) a scrolling history list (no help: 5 rows are only ~190px); (b) collapse the Saved form (hides the
+  main CRUD form, and the e2e tests use its fields); (c) `position: sticky; bottom` on the Status card; (d) make the
+  whole sidebar sticky with its own scroll (goes against the Run 3 choice that the sidebar grows with the page, and
+  breaks the "rail and sidebar reach the bottom" test).
+- Choice: (c) in `frontend/src/styles.css`, inside `@media (min-width: 1024px)`: `.status-card { position: sticky;
+  bottom: 16px; z-index: 1; background; box-shadow }`. The sidebar is the card's containing block and runs the full
+  page height, so the card rides at the window bottom while scrolling and lands in its own place at the end.
+- Why: one CSS rule, no markup or test-name changes, and the sidebar keeps growing with the page. While it rides,
+  it covers the sidebar content under it (the bottom of the Saved section); scrolling to the end uncovers everything.
+- To change later: delete that media block. Narrow screens are excluded on purpose: there the sidebar is below the
+  main area and the phone rail is fixed at the bottom.
+
+### FD-12 · FIX-10 · Enforce the same policy, no changes to it
+- Context: the live check found nothing outside the policy (every host in use is allowed; no report-only messages).
+- Choice: only the header name changes, in `frontend/vercel.json` and `frontend/nginx-security-headers.conf`; the
+  nginx comment now says a new outside host must be added in both files.
+- To change later: rename the header back to `Content-Security-Policy-Report-Only` in both files to debug a new host.
+
+### Action log
+#### FIX-05
+- Reproduced: new e2e `FIX-05: the Status card is visible without scrolling on a short screen` (1366×768 and
+  1280×720, 5 history rows; checks at the top, after a 200px scroll and at the bottom, where the card must sit below
+  `#saved`) failed on both sizes with "viewport ratio 0".
+- Files: `frontend/src/styles.css`, `frontend/e2e/layout.spec.js`. Decision: FD-11.
+- Checks: the new test passes (2/2); screenshots at 1366×768 (top, mid-scroll, X-ray on) looked right.
+
+#### FIX-10
+- Live check before the change (built-in browser, https://oriko9-calc-web.vercel.app): typed `1+2=`, asked "divide
+  144 by 12", turned X-ray on, saved 7 + 5 (deleted afterwards). Console: no CSP messages. Resource origins:
+  `'self'`, `fonts.googleapis.com`, `eu-assets.i.posthog.com`, `eu.i.posthog.com`; PostHog requests 200.
+  (The pane's one console error, a failed service-worker registration, comes from the built-in browser itself:
+  `/sw.js` answers 200 with `application/javascript`; not related to the CSP.)
+- Files: `frontend/vercel.json`, `frontend/nginx-security-headers.conf`. Decision: FD-12.
+- Checks: `vercel.json` parses (5 header keys, the last is `Content-Security-Policy`). One-off Playwright run (not
+  added to `npm run e2e`) that put the enforced header on every response of the preview server, then saved, asked
+  the bot and turned X-ray on: 0 `securitypolicyviolation` events, 0 console errors, fonts Inter and JetBrains Mono
+  loaded. Docker is not available where this batch ran, so the nginx file was checked by reading it, not by Compose
+  (the change is the header name only).
+
+#### Full checks (frontend; no backend or ai-service code changed)
+- `npm test` 64 pass / 0 fail · `npm run build` ok · `npx playwright test` 51 passed, 15 skipped (before: 49 passed,
+  13 skipped; the 2 new FIX-05 tests run on desktop and are skipped on mobile).
+
+### Report
+| Item | Result | Tests added | Before → after |
+| --- | --- | --- | --- |
+| FIX-05 | Status card always visible on wide screens | 2 e2e (1366×768, 1280×720) | card at y=939 in a 768px window → in view at top, mid-scroll and bottom |
+| FIX-10 | CSP enforced | 0 (one-off run, 0 violations) | `Content-Security-Policy-Report-Only` → `Content-Security-Policy` |
+
+### Needs human
+- ~~Publish~~ **DONE 2026-12-20** from the owner's machine (Claude Code), see `### Published` below.
+- After the deploy: the live site must send `Content-Security-Policy`, and the console must stay clean with PostHog
+  loaded (the reviewing agent re-checks).
+
+### Published
+- PR #50 <https://github.com/EASS-PART-A-2026-X/calculator-app/pull/50>, 2026-12-20, branch `fix/batch-4-csp-status-card`
+  (commits `800589c`, `01b3d84`, `a2c7ec9` on base `a4abc53`), published by Claude Code on the owner's Windows machine.
+- Local checks re-run there before the push (all green, same counts as above): `npm test` 64 pass / 0 fail ·
+  `npm run build` ok · `npm run e2e` 51 passed, 15 skipped.
+- The gap noted in FIX-10 (nginx not checked with Compose) is closed: `docker compose up --build --wait` (3 healthy);
+  `curl -sI` on `/` and `/sw.js` shows `Content-Security-Policy: default-src 'self'; ...` (enforced) and `/sw.js` keeps
+  `Cache-Control: no-cache`. One-off Playwright run against http://127.0.0.1:8501 (type `7*6=`, save 8 + 5, open Ask
+  the bot, X-ray on): 0 `securitypolicyviolation` events, 0 console messages, 0 failed requests, fonts Inter and
+  JetBrains Mono loaded. Then `docker compose down -v`.
+- PR checks in the course org: all 7 passed (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend
+  unit tests and build, Browser e2e 1m6s, Docker Compose integration 49s), run
+  <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50667472460>.
