@@ -123,3 +123,27 @@ for (const { width, height } of [{ width: 1366, height: 768 }, { width: 1280, he
     expect((await status.boundingBox()).y).toBeGreaterThanOrEqual(savedBottom);
   });
 }
+
+test("FIX-11: an open edit form is never covered by the Status card (1366x768)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/");
+  await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+  await page.getByLabel("First number", { exact: true }).fill("8");
+  await page.getByLabel("Second number", { exact: true }).fill("5");
+  await page.getByRole("button", { name: "Save calculation" }).click();
+  await page.getByRole("button", { name: /^Edit 8/ }).click();
+  const save = page.getByRole("button", { name: "Save changes" });
+  await save.scrollIntoViewIfNeeded();
+  // The element under the centre of the button must be the button itself, not the Status card
+  const onTop = await save.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  expect(onTop).toBe(true);
+  await save.click({ trial: true }); // clickable as it stands
+  // Clean up for the next tests
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button", { name: /^Delete 8/ }).click();
+  await page.getByRole("button", { name: "Yes, delete" }).click();
+  await expect(page.getByText("No saved calculations yet.")).toBeVisible();
+});

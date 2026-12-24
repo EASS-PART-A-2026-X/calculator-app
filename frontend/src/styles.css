@@ -117,6 +117,8 @@ button:disabled { cursor: not-allowed; }
 @media (min-width: 1024px) {
   .status-card { position: sticky; bottom: var(--space-4); z-index: 1; background: var(--surface); box-shadow: 0 -12px 16px var(--surface); }
 }
+/* FIX-11: while a saved row is being edited, the card goes back to its own place, so it never covers the edit form's buttons. */
+.sidebar:has(.saved-edit) .status-card { position: static; box-shadow: none; }
 .status-card ul { display: grid; gap: 6px; padding: 0; margin: var(--space-2) 0 0; list-style: none; font-size: .82rem; }
 .status-row { display: flex; align-items: center; gap: var(--space-2); }
 .status-word { margin-left: auto; color: var(--muted); font-size: .72rem; }
