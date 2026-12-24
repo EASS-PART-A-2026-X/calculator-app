@@ -462,4 +462,10 @@ a new queue item if it comes back.
 | FIX-11 | Edit form buttons never covered | 1 e2e | "Save changes" under the card at 1366×768 → on top, clickable |
 
 ### Needs human
-- Publish from the owner's machine (AGENTS.md 6b): push `fix/batch-5-edit-form-status-card`, PR, merge, mirror, CI.
+- Done on the owner's machine (2026-12-24, see Published below): publish from the owner's machine (AGENTS.md 6b): push `fix/batch-5-edit-form-status-card`, PR, merge, mirror, CI.
+
+### Published
+- PR #51 https://github.com/EASS-PART-A-2026-X/calculator-app/pull/51 · 2026-12-24 · local checks re-run on the
+  owner's machine: `npm test` 0 fail · `npm run build` ok · Playwright 52 passed, 16 skipped.
+- PR checks: all 7 jobs passed (run https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/51590659744).
+- After the merge, a PR comment records the merge sha, the mirror line and CI on the mirror.

@@ -23,7 +23,7 @@ so keep code simple and small. Prefer clarity over cleverness.
 | Fixes batch 2 (tooltip, display height) | Merged 2026-12-15 (PR #46, `7ebf38b`), live, checked by the reviewing agent; FIX-06 blocked |
 | Fixes batch 3 (CI minutes, FIX-09) | CI runs only on PRs and `main` pushes, skips docs-only changes; mirror job only in the course repo. Merged in PR #47, live after the mirror |
 | Fixes batch 4 (FIX-05, FIX-10) | Status card sticks to the window bottom on wide screens; CSP enforced after the live check. Merged in PR #50 (2026-12-20), live after the mirror |
-| Fixes batch 5 (FIX-11) | The Status card stops sticking while a saved row is edited. Branch `fix/batch-5-edit-form-status-card` |
+| Fixes batch 5 (FIX-11) | The Status card stops sticking while a saved row is edited. Merged in PR #51 (2026-12-24), live after the mirror |
 | GitHub Actions (course org) | Jobs did not start 2026-12-14 to 2026-12-17 (minutes of a private repo). Fixed on 2026-12-17 by making the course repo and the mirror public (public repos use no Actions minutes); every run since is green. The mirror stays a second source of CI evidence |
 | Security hardening (Run 4) | Phases 25–31 done on `security/hardening`, tag `security-ready`: per-browser ownership, row caps, docs off in the cloud, quiet 503, AI output limits, security headers (CSP enforced since FIX-10), PostHog masking. Merged in PR #48 (2026-12-17), live after the mirror. Details: `docs/SECURITY.md` |
 | OSS requirement (3 merged PRs, >10k stars) | **Done** (symfony #68289, filament #21101, memos #6635). Evidence table in README; posted in Discord |
@@ -34,7 +34,7 @@ so keep code simple and small. Prefer clarity over cleverness.
    both Vercel projects (2026-12-17, finding F3 fixed). The live check in `docs/SECURITY.md` section 4 passed on
    2026-12-17 (docs 404, headers, console with PostHog, two browsers, token), and FIX-10 enforces the CSP.
 0c. **EX3 is submitted** (2026-12-24, `#submit-ex3`): release `v1.0.0` on `20a6072`, demo video https://youtu.be/oSEqR0YTUNk, live site.
-0d. **Fixes batch 5 (FIX-11):** the sticky Status card no longer covers an open edit form.
+0d. **Fixes batch 5 (FIX-11):** the sticky Status card no longer covers an open edit form. Merged in PR #51, live after the mirror.
 1. Done: `AI_SERVICE_TOKEN` is set in Vercel (see 5.3), so only the backend can call the AI service.
 2. Before the demo: open the Supabase dashboard so the free project is not paused (it pauses after 7 idle days).
 3. Oral-defense prep: walkthrough of every file, plus a dry run of the grader's clean-clone check.
