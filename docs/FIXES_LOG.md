@@ -424,3 +424,42 @@ a new queue item if it comes back.
 - PR checks in the course org: all 7 passed (Lint backend, Lint ai-service, Backend tests, AI service tests, Frontend
   unit tests and build, Browser e2e 1m6s, Docker Compose integration 49s), run
   <https://github.com/EASS-PART-A-2026-X/calculator-app/actions/runs/50667472460>.
+
+---
+
+## Batch 5 — Edit form under the Status card
+- Date: 2026-12-24 · Branch: fix/batch-5-edit-form-status-card · Base: origin/main 20a6072
+- Done by the reviewing agent in a Linux copy of the repo (no GitHub credentials there).
+
+### Status
+| Item | Status | Commit |
+| --- | --- | --- |
+| FIX-11 | DONE | 7fb797e |
+
+### Decisions
+### FD-13 · FIX-11 · Turn the sticky card off only while editing
+- Context: FIX-05 makes the Status card stick to the window bottom on wide screens; an open edit form (taller than
+  the add form) ends right where the card rides, so its buttons are covered.
+- Options: (a) no sticky card below some window height (undoes FIX-05 on 768px screens, the case it was made for);
+  (b) extra bottom padding in the sidebar (the card still rides over the form while it is open); (c) no sticky card
+  while an edit form is open.
+- Choice: (c), one rule in `frontend/src/styles.css`: `.sidebar:has(.saved-edit) .status-card { position: static }`.
+- Why: the card is pinned for a quick look at service health; while a row is edited the form matters more, and
+  the card is back the moment the edit is saved or cancelled. `:has()` works in every current browser.
+- To change later: delete that one rule.
+
+### Action log
+#### FIX-11
+- Reproduced: new e2e `FIX-11: an open edit form is never covered by the Status card (1366x768)` failed
+  (`elementFromPoint` at the centre of "Save changes" was inside the Status card).
+- Files: `frontend/src/styles.css`, `frontend/e2e/layout.spec.js`. Decision: FD-13.
+- Checks: `npm test` 64 pass / 0 fail · `npm run build` ok · `npx playwright test` 52 passed, 16 skipped
+  (before: 51 passed, 15 skipped; the new test runs on desktop, skipped on mobile). FIX-05 tests still pass.
+
+### Report
+| Item | Result | Tests added | Before → after |
+| --- | --- | --- | --- |
+| FIX-11 | Edit form buttons never covered | 1 e2e | "Save changes" under the card at 1366×768 → on top, clickable |
+
+### Needs human
+- Publish from the owner's machine (AGENTS.md 6b): push `fix/batch-5-edit-form-status-card`, PR, merge, mirror, CI.

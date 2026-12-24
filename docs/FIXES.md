@@ -196,6 +196,14 @@ Status values: `OPEN` → `IN PROGRESS` → `DONE (batch N, sha)` · `BLOCKED (r
   `Content-Security-Policy` and the console stays clean with PostHog loaded.
 - **Files:** `frontend/vercel.json`, `frontend/nginx-security-headers.conf`.
 
+### FIX-11 · The sticky Status card covers the edit form's buttons · DONE (batch 5, 7fb797e)
+- **Seen:** 2026-12-24, while recording the demo video at 1536×864: with a saved row in edit mode, the Status card
+  (sticky since FIX-05) sat over the "Save changes" button, so a click hit the card. Same at 1366×768.
+- **Expected:** an open edit form is never covered; FIX-05 keeps working otherwise.
+- **Acceptance:** e2e at 1366×768: after Edit, the element under the centre of "Save changes" is the button itself;
+  the FIX-05 tests still pass.
+- **Files:** `frontend/src/styles.css`, `frontend/e2e/layout.spec.js`.
+
 ---
 
 ## 6. Template for a new item (copy into section 5)
